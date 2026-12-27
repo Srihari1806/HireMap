@@ -5,7 +5,9 @@ import { canon } from './skills.js';
 // Provenance: every fact says where it came from. GITHUB = read from a public repository README/manifest. Only RESUME/CONFIRMED/GITHUB facts count toward eligibility and match scores.
 export const Source = z.enum(['CONFIRMED', 'RESUME', 'GITHUB', 'INFERRED']);
 export type Source = z.infer<typeof Source>;
-const prov = { source: Source, evidence: z.string().max(600).nullable().default(null) };
+export const EvidenceRef = z.object({ type: z.enum(['url', 'document', 'note']), value: z.string().trim().min(1).max(300) });
+export type EvidenceRef = z.infer<typeof EvidenceRef>;
+const prov = { source: Source, evidence: z.string().max(600).nullable().default(null), evidenceRefs: z.array(EvidenceRef).max(5).optional() };
 const short = (n = 200) => z.string().trim().max(n);
 
 export const EducationItem = z.object({
@@ -35,6 +37,7 @@ export const Preferences = z.object({
   availableFrom: short(40).nullable().default(null),
   weeklyLearningHours: z.number().int().min(0).max(80).nullable().default(null),
   excludedCompanies: z.array(short(80)).max(50).default([]),
+  salary: z.object({ min: z.number().int().min(0).nullable().default(null), max: z.number().int().min(0).nullable().default(null), currency: short(8).nullable().default(null) }).optional(),
 });
 
 export const CandidateProfile = z.object({
@@ -49,6 +52,12 @@ export const CandidateProfile = z.object({
 });
 export type CandidateProfile = z.infer<typeof CandidateProfile>;
 export const emptyProfile = (): CandidateProfile => CandidateProfile.parse({});
+
+
+/** The four states the product shows: verified (read from a repository, or confirmed by you with a reference), self-reported (your word or your resume), inferred (never used), and missing (reported separately by missingFields). */
+export type Verification = 'verified' | 'self-reported' | 'inferred';
+export const verificationOf = (i: { source: Source; evidenceRefs?: EvidenceRef[] | undefined }): Verification =>
+  i.source === 'INFERRED' ? 'inferred' : i.source === 'GITHUB' || (i.source === 'CONFIRMED' && (i.evidenceRefs?.length ?? 0) > 0) ? 'verified' : 'self-reported';
 
 /** Facts that count for matching. INFERRED items are shown to the user but never used to pass a requirement. */
 export const counts = (i: { source: Source }) => i.source !== 'INFERRED';

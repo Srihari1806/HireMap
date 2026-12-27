@@ -38,7 +38,7 @@ rm -f "$WORK/.env"
 mkdir -p /root/n8n && rsync -a --delete "$SRC/../n8n/" /root/n8n/
 cp "$SRC/.env.example" "$WORK/.env.example" 2>/dev/null || true
 cd "$WORK"
-if [ ! -x node_modules/.bin/tsc ]; then
+if [ ! -x node_modules/.bin/tsc ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
   if [ -f package-lock.json ]; then npm ci --include=dev --no-audit --no-fund; else npm install --include=dev --no-audit --no-fund; fi
 fi
 

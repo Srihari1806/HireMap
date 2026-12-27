@@ -32,6 +32,7 @@ import analyticsRoutes from './routes/analytics.js';
 import commandCenterRoutes from './routes/commandCenter.js';
 import cronRoutes from './routes/cron.js';
 import agentRoutes from './routes/agent.js';
+import telegramRoutes from './routes/telegram.js';
 import { syncDue } from './ingestion/runner.js';
 import { recoverRuns, tickScheduler } from './services/autopilot.js';
 
@@ -185,6 +186,7 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/api/command-center', commandCenterRoutes);
 app.use('/api/cron', cronRoutes);
 app.use('/api/agent', agentRoutes);
+app.use('/api/telegram', telegramRoutes);
 
 // ── 404 Handler ───────────────────────────────────────────────
 app.use((_req, res) => {

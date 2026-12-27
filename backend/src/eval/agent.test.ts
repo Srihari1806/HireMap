@@ -7,7 +7,8 @@ import { checkEligibility, type JobFacts } from '../lib/eligibility.js';
 import { canon, sameSkill } from '../lib/skills.js';
 import { FIT_WEIGHTS, categoryOf, fitScore } from '../lib/fit.js';
 import { buildStrategy, mapEvidence, verifiedCapabilityRows } from '../lib/evidenceMap.js';
-import { GithubError, analyzeRepo, fetchGithubEvidence, manifestSkills, parseGithubUser, readmeFeatures, toProjectItems, type RepoMeta } from '../lib/github.js';
+import { verificationOf } from '../lib/candidate.js';
+import { GithubError, importSkills, treeSignals, analyzeRepo, fetchGithubEvidence, manifestSkills, parseGithubUser, readmeFeatures, toProjectItems, type RepoMeta } from '../lib/github.js';
 import { FetchBlocked, assertPublicUrl, fetchPublicPage, isPrivateAddress } from '../lib/safeFetch.js';
 import { extractDeadline, extractJobPosting, extractSections, parseDate } from '../lib/jdExtract.js';
 import { computeInsights, MIN_RESOLVED, bucketReason } from '../lib/insights.js';
@@ -392,5 +393,33 @@ describe('evaluation: 20 synthetic postings (measured, not assumed)', () => {
 
   test('print report', () => {
     console.log(`EVAL_REPORT_START\n${JSON.stringify(report, null, 2)}\nEVAL_MISMATCHES\n${mismatches.join('\n') || '(none)'}\nEVAL_REPORT_END`);
+  });
+});
+
+describe('professional memory: verification and repository evidence', () => {
+  test('four states: verified needs a repository read or a confirmed item with a reference; inferred is never verified', () => {
+    assert.equal(verificationOf({ source: 'GITHUB' }), 'verified');
+    assert.equal(verificationOf({ source: 'CONFIRMED', evidenceRefs: [{ type: 'url', value: 'https://example.com/x' }] }), 'verified');
+    assert.equal(verificationOf({ source: 'CONFIRMED' }), 'self-reported');
+    assert.equal(verificationOf({ source: 'CONFIRMED', evidenceRefs: [] }), 'self-reported');
+    assert.equal(verificationOf({ source: 'RESUME' }), 'self-reported');
+    assert.equal(verificationOf({ source: 'INFERRED', evidenceRefs: [{ type: 'note', value: 'x' }] }), 'inferred');
+  });
+  test('file tree signals are facts about paths that exist, nothing more', () => {
+    const s = treeSignals(['src/index.ts', 'src/routes/a.ts', 'tests/a.test.ts', 'Dockerfile', '.github/workflows/ci.yml', 'tsconfig.json', 'prisma/schema.prisma']);
+    for (const k of ['has automated tests', 'has a CI workflow', 'is containerised (Docker)', 'uses TypeScript', 'has database schema or migrations', 'has an API layer']) assert.ok(s.includes(k), k);
+    assert.deepEqual(treeSignals(['README.md', 'LICENSE']), []);
+  });
+  test('imports map to skills only through the fixed table; unknown modules and comments add nothing', () => {
+    const src = "import React from 'react';\nimport express from 'express';\nconst x = require('left-pad');\n// import torch\nimport torch";
+    assert.deepEqual(importSkills(src).sort(), ['Express', 'PyTorch', 'React']);
+  });
+  test('code evidence comes from the tree and entry files, not the README', () => {
+    const meta = { name: 'api', html_url: 'https://github.com/u/api', description: null, language: 'TypeScript', fork: false, archived: false, stargazers_count: 0, pushed_at: null, default_branch: 'main' };
+    const ev = analyzeRepo(meta, null, [], { paths: ['src/index.ts', 'test/a.test.ts'], sources: [{ file: 'src/index.ts', text: "import express from 'express'" }] });
+    assert.ok(ev.skills.includes('Express') && ev.signals.includes('has automated tests'));
+    assert.deepEqual(ev.filesRead, ['src/index.ts']);
+    assert.equal(ev.readmeRead, false);
+    assert.match(toProjectItems([ev])[0]!.evidence ?? '', /src\/index\.ts/);
   });
 });

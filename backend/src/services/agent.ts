@@ -15,6 +15,7 @@ import { fenceUntrusted, UNTRUSTED_NOTE } from '../lib/screening.js';
 import { completeStructured, TaskBudget } from './llm.js';
 import { createManualJob } from './manualJob.js';
 import { track } from './analytics.js';
+import { saveProjectEvidence } from './projectEvidence.js';
 
 // The agent's steps. Each is a plain function so the same logic runs whether the request came straight from the
 // frontend (direct mode) or from an n8n workflow calling the matching /api/agent endpoint with the user's own token.
@@ -68,6 +69,7 @@ export async function githubAnalysis(userId: string, input: string, save: boolea
   const skills = [...base.skills];
   for (const p of fresh) for (const s of p.skills) if (!have.has(s.toLowerCase()) && skills.length < 120) { have.add(s.toLowerCase()); skills.push({ name: s, source: 'GITHUB', evidence: `Named in ${p.link}` }); }
   const next = CandidateProfile.parse({ ...base, projects, skills, links: { ...base.links, github: base.links.github ?? `https://github.com/${username}` } });
+  await saveProjectEvidence(userId, repos);
   const row = await saveProfile(userId, next, { confirmedAt: null }); // new facts must be reviewed before they are used to prepare applications
   return { username, repos, proposedProjects: proposed, saved: true as const, skipped, version: row.version, note: 'Added as GitHub-sourced evidence. Review and confirm your profile again before preparing applications.' };
 }

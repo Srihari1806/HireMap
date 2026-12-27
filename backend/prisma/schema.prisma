@@ -105,6 +105,8 @@ model User {
   updatedAt       DateTime         @updatedAt
   analyticsEvents AnalyticsEvent[]
   feedback        Feedback[]
+  projectEvidence ProjectEvidence[]
+  telegramLinkCodes TelegramLinkCode[]
 }
 
 // ─── College ──────────────────────────────────────────────────
@@ -612,4 +614,39 @@ model Feedback {
   at      DateTime @default(now())
 
   @@index([userId, at])
+}
+
+
+// Facts about a repository read from its files (tree, manifests, entry points), not only its README.
+model ProjectEvidence {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repoUrl       String
+  name          String
+  description   String   @default("")
+  language      String?
+  technologies  String[]
+  features      String[]
+  signals       String[]
+  filesRead     String[]
+  defaultBranch String?
+  analyzedAt    DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  @@unique([userId, repoUrl])
+  @@index([userId])
+}
+
+
+// One-time code that links a Telegram chat to an account. Only the SHA-256 of the code is stored; it expires and is single use.
+model TelegramLinkCode {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }

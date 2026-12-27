@@ -12,6 +12,8 @@ export const logger = winston.createLogger({
   transports: [
     // Console transport
     new winston.transports.Console({
+      // MCP over stdio uses stdout for the protocol, so in that mode every log level goes to stderr.
+      stderrLevels: process.env.MCP_STDIO ? ['error', 'warn', 'info', 'http', 'verbose', 'debug', 'silly'] : [],
       format:
         process.env.NODE_ENV === 'production'
           ? combine(timestamp(), json())
