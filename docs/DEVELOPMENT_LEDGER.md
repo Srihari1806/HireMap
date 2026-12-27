@@ -289,3 +289,9 @@ Constraint from the author: no budget. Target: Vercel (frontend) + Neon/Supabase
 - **HTTP smoke test** (`backend/scripts/smoke.mjs`, run by `wsl-smoke.sh`): real server, real PostgreSQL, two users, 24/24 checks: auth, direct mode, friendly 409 without a profile, SSRF refusal, import and analysis of a pasted job, ownership (another user gets 404), outcome and insights, brief settings validation, secret-protected routes (wrong secret gives 404), cron tick. Run twice: the first run had 3 failures, all in my test (wrong header name, wrong heading format, over-narrow assertion) except one real finding below.
 - **Real gap found by the smoke test and fixed:** postings with a "Required skills" or "Key skills" heading yielded no required skills, so no score. Headings added in `ingestion/normalize.ts`, regression test added. The 20-posting evaluation did not catch this because its fixtures use other headings, so its recall figures overstate real-world recall.
 - Final: 198 unit/evaluation tests, 5 database tests, 24 smoke checks, frontend build, all passing in WSL. Still not done: a browser click-through of `/agent`, a real n8n import, live GitHub/URL/Telegram/email, LLM step.
+
+### Agent-first rebuild (branch feature/agent-first)
+- Done and verified in WSL: provenance states + evidence refs, repo-content evidence (ProjectEvidence), shared careerTools, MCP server (7 tools), Telegram bot, account export/delete, MCP token, minimal website. 202 unit/eval + 28 database tests pass; frontend builds.
+- Migrations added (additive): project_evidence, telegram_link. No table dropped.
+- Removed from the frontend: 22 pages, 3 components, 4 lib files, 8 dependencies (backup branch backup/pre-agent-first).
+- Open: see docs/AGENT_FIRST.md (Gmail, new n8n workflows, real-profile evaluation, real Telegram test).

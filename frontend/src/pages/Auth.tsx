@@ -26,7 +26,7 @@ export default function Auth() {
         setLoading(false);
         if (result.success) {
             toast(mode === 'login' ? 'Welcome back! 🎉' : 'Account created! Let\'s build your profile.', 'success');
-            navigate(mode === 'signup' ? '/onboarding' : '/dashboard');
+            navigate(mode === 'signup' ? '/settings' : '/settings');
         } else {
             toast(result.error || 'Something went wrong.', 'error');
         }
@@ -38,7 +38,7 @@ export default function Auth() {
         setOauthLoading(null);
         if (result.success) {
             toast('Signed in with Google! 🎉', 'success');
-            navigate(result.isNewUser ? '/onboarding' : '/dashboard');
+            navigate(result.isNewUser ? '/settings' : '/settings');
         } else {
             toast('Google sign-in failed.', 'error');
         }
@@ -50,7 +50,7 @@ export default function Auth() {
         setOauthLoading(null);
         if (result.success) {
             toast('Signed in with GitHub! 🎉', 'success');
-            navigate(result.isNewUser ? '/onboarding' : '/dashboard');
+            navigate(result.isNewUser ? '/settings' : '/settings');
         } else {
             toast('GitHub sign-in failed.', 'error');
         }

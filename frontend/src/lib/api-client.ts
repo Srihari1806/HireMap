@@ -588,3 +588,15 @@ export const candidateAPI = {
   match: (jobId: string) => apiFetch<MatchDetail>(`/api/candidate/matches/${jobId}`),
   transferable: () => apiFetch<{ track: string; evidence: { item: string; skills: string[] }[] }[]>('/api/candidate/transferable'),
 };
+
+// ── Agent connections (Telegram, GitHub, MCP) and account data ──
+export interface GithubRepo { name: string; url: string; skills: string[]; signals: string[]; filesRead: string[] }
+export const connectionsAPI = {
+  telegramCode: () => apiFetch<{ code: string; expiresInMinutes: number; deepLink: string | null }>('/api/telegram/link-code', { method: 'POST' }),
+  telegramUnlink: () => apiFetch<{ ok: true }>('/api/telegram/link', { method: 'DELETE' }),
+  github: (username: string, save: boolean) =>
+    apiFetch<{ username: string; repos: GithubRepo[]; saved: boolean; skipped: string[] }>('/api/agent/github', { method: 'POST', body: JSON.stringify({ username, save }) }),
+  mcpToken: () => apiFetch<{ token: string; expiresInDays: number; config: unknown }>('/api/account/mcp-token', { method: 'POST' }),
+  exportData: () => apiFetch<unknown>('/api/account/export'),
+  deleteAccount: () => apiFetch<{ deleted: boolean; note: string }>('/api/account', { method: 'DELETE', body: JSON.stringify({ confirm: 'DELETE' }) }),
+};

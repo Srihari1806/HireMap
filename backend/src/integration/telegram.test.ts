@@ -131,3 +131,28 @@ describe('Telegram bot', { skip: enabled ? false : 'set TEST_DATABASE_URL to a d
     assert.deepEqual(sent, []);
   });
 });
+
+describe('account export and deletion', { skip: enabled ? false : 'set TEST_DATABASE_URL to a database whose name contains "test"' }, () => {
+  test('export holds only the owner\'s data and no secrets; deletion needs the word DELETE and removes everything', async () => {
+    process.env['DATABASE_URL'] = URL_; process.env['JWT_SECRET'] = 'acct-test-secret-acct-test-secret-123456';
+    const { prisma } = await import('../utils/database.js');
+    const { exportAccount, deleteAccount, createMcpToken } = await import('../services/account.js');
+    const { verifyMcpToken } = await import('../mcp/server.js');
+    const mk = (n: string) => prisma.user.create({ data: { firebaseUid: `${run}-acct-${n}`, email: `${run}-acct-${n}@example.invalid`, name: `Acct ${n}` } });
+    const a = await mk('a'), b = await mk('b');
+    await prisma.projectEvidence.create({ data: { userId: a.id, repoUrl: 'https://github.com/u/x', name: 'x', technologies: [], features: [], signals: [], filesRead: [] } });
+    await prisma.projectEvidence.create({ data: { userId: b.id, repoUrl: 'https://github.com/u/y', name: 'y', technologies: [], features: [], signals: [], filesRead: [] } });
+    const ex = await exportAccount(a.id);
+    assert.deepEqual(ex.projectEvidence.map((p) => p.name), ['x']);
+    assert.ok(!/apiKey|encrypted|password|token/i.test(JSON.stringify(ex).replace(/notIncluded.*$/, '')));
+    assert.equal(verifyMcpToken(createMcpToken(a.id).token), a.id);
+    await assert.rejects(deleteAccount(a.id, 'yes'), /DELETE/);
+    assert.ok(await prisma.user.findUnique({ where: { id: a.id } }));
+    assert.equal((await deleteAccount(a.id, 'DELETE')).deleted, true);
+    assert.equal(await prisma.user.findUnique({ where: { id: a.id } }), null);
+    assert.equal(await prisma.projectEvidence.count({ where: { userId: a.id } }), 0);
+    assert.equal(await prisma.projectEvidence.count({ where: { userId: b.id } }), 1, 'other users untouched');
+    await prisma.user.delete({ where: { id: b.id } });
+    await prisma.$disconnect();
+  });
+});
