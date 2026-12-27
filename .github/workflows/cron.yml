@@ -1,0 +1,23 @@
+name: Scheduled sync
+
+# Calls the backend so job sync and due autopilot runs happen even when a free host has put it to sleep.
+# Needs two repository secrets: BACKEND_URL (no trailing slash) and CRON_SECRET (same value as on the server).
+# GitHub pauses scheduled workflows after 60 days without repository activity; re-enable them in the Actions tab.
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call /api/cron/tick
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$BACKEND_URL" && test -n "$CRON_SECRET"
+          curl --fail --silent --show-error --max-time 300 --retry 2 --retry-delay 30 \
+            -X POST "$BACKEND_URL/api/cron/tick" -H "x-cron-secret: $CRON_SECRET"

@@ -1,6 +1,11 @@
 // ============================================================
-// KIIT PLACEMENT DATA 2025-26 — Converted from T&P CSV
-// Source: KIIT University Training & Placement Department
+// KIIT PLACEMENT RECORDS 2025-26 — converted from the T&P CSV
+// Source: KIIT University Training & Placement Department.
+//
+// This is a HISTORICAL RECORD of companies and roles, not a live job feed.
+// Fields the CSV does not contain (skills, openings, applicants, shortlist
+// ratio, interview rounds, deadlines, application URLs, match scores) are
+// intentionally absent/null. Never fill them with generated values.
 // ============================================================
 
 export type DataSource =
@@ -23,17 +28,15 @@ export interface Job {
     ctc: string;
     duration: string;
     minCgpa: number;
+    /** Not in the source CSV. Empty until real job requirements are ingested. */
     skills: string[];
-    openings: number;
-    applicants: number;
-    shortlistRatio: number;
-    interviewRounds: number;
-    matchScore: number;
+    /** Null: compatibility needs real requirements plus the candidate profile (Sprint 3). */
+    matchScore: number | null;
     missingSkills: string[];
     postedDate: string;
-    deadline: string;
+    deadline: string | null;
     source: DataSource;
-    sourceUrl: string;
+    sourceUrl: string | null;
     verified: boolean;
     batch: string;
 }
@@ -73,37 +76,6 @@ function getBrandColor(company: string): string {
 
 function getInitials(company: string): string {
     return company.split(/[\s&]/)[0][0].toUpperCase();
-}
-
-// Skill mapping by role type
-function inferSkills(role: string): string[] {
-    const r = role.toLowerCase();
-    if (r.includes('full stack') || r.includes('sde') || r.includes('software develop')) {
-        return ['JavaScript', 'React', 'Node.js', 'SQL', 'Git'];
-    } else if (r.includes('frontend')) {
-        return ['React', 'TypeScript', 'CSS', 'HTML', 'Git'];
-    } else if (r.includes('backend')) {
-        return ['Node.js', 'Python', 'PostgreSQL', 'REST APIs', 'Docker'];
-    } else if (r.includes('data science') || r.includes('ml') || r.includes('ai') || r.includes('machine learning')) {
-        return ['Python', 'Machine Learning', 'Pandas', 'SQL', 'TensorFlow'];
-    } else if (r.includes('data eng')) {
-        return ['Python', 'SQL', 'ETL', 'Spark', 'Airflow'];
-    } else if (r.includes('devops')) {
-        return ['Docker', 'Kubernetes', 'CI/CD', 'AWS', 'Linux'];
-    } else if (r.includes('analyst') || r.includes('business')) {
-        return ['SQL', 'Excel', 'Power BI', 'Python', 'Communication'];
-    } else if (r.includes('product')) {
-        return ['Product Thinking', 'SQL', 'Figma', 'Communication'];
-    } else if (r.includes('sales') || r.includes('marketing')) {
-        return ['CRM', 'Communication', 'Data Analysis', 'Excel'];
-    } else if (r.includes('cloud') || r.includes('aws') || r.includes('azure')) {
-        return ['AWS', 'Azure', 'Linux', 'Networking', 'DevOps'];
-    } else if (r.includes('security') || r.includes('cyber')) {
-        return ['Networking', 'Linux', 'Pen Testing', 'Security Protocols'];
-    } else if (r.includes('android') || r.includes('ios') || r.includes('mobile')) {
-        return ['Android', 'Kotlin', 'Swift', 'REST APIs', 'Git'];
-    }
-    return ['Problem Solving', 'Communication', 'Git', 'SQL'];
 }
 
 function parseCgpa(s: string): number {
@@ -209,33 +181,9 @@ const RAW: RawRow[] = [
     { company: 'ZS Associates', date: "17th Sept'2025", cgpa: '8', role: 'Data Engineer / DevOps Engineer Intern', stipend: '₹40000 / month', duration: '6 Months', ctc: '₹9.00 - ₹10.00 LPA', location: 'Pune' },
 ];
 
-// Student skill profile for match calculation
-const MY_SKILLS = new Set([
-    'javascript', 'typescript', 'node.js', 'react', 'postgresql', 'redis',
-    'docker', 'python', 'git', 'sql', 'rest apis', 'html', 'css', 'express',
-    'problem solving', 'communication'
-]);
-
-function calcMatch(skills: string[]): { score: number; missing: string[] } {
-    if (skills.length === 0) return { score: 70, missing: [] };
-    const missing: string[] = [];
-    let matched = 0;
-    for (const s of skills) {
-        if (MY_SKILLS.has(s.toLowerCase())) {
-            matched++;
-        } else {
-            missing.push(s);
-        }
-    }
-    const score = Math.round((matched / skills.length) * 100);
-    return { score: Math.max(30, score), missing };
-}
-
 // Generate all jobs from RAW
 let _idCounter = 1;
 export const KIIT_JOBS: Job[] = RAW.map((row) => {
-    const skills = inferSkills(row.role);
-    const { score, missing } = calcMatch(skills);
     const type = getType(row.role, row.duration, row.stipend);
     const cgpa = parseCgpa(row.cgpa);
     const id = `kiit_${_idCounter++}`;
@@ -253,85 +201,17 @@ export const KIIT_JOBS: Job[] = RAW.map((row) => {
         ctc: row.ctc === '-' ? 'Not Disclosed' : row.ctc,
         duration: row.duration === '-' ? '-' : row.duration,
         minCgpa: cgpa,
-        skills,
-        openings: Math.floor(Math.random() * 15) + 3,
-        applicants: Math.floor(Math.random() * 8000) + 500,
-        shortlistRatio: +(Math.random() * 0.01 + 0.001).toFixed(4),
-        interviewRounds: Math.floor(Math.random() * 3) + 2,
-        matchScore: score,
-        missingSkills: missing,
+        skills: [],
+        matchScore: null,
+        missingSkills: [],
         postedDate: row.date,
-        deadline: '2026-04-30',
+        deadline: null,
         source: 'KIIT T&P',
-        sourceUrl: 'https://kiitplacements.com',
-        verified: true,
+        sourceUrl: null,
+        verified: false,
         batch: '2025-26',
     };
 });
 
-// Also keep a few curated high-profile jobs with different sources
-export const FEATURED_JOBS: Job[] = [
-    {
-        id: 'feat_001',
-        company: 'Razorpay',
-        companyLogo: 'R',
-        companyColor: '#2D6EF5',
-        role: 'Backend Engineer Intern',
-        location: 'Bangalore',
-        type: 'Internship',
-        remote: true,
-        stipend: '₹1.2L/month',
-        ctc: '₹20 LPA',
-        duration: '6 Months',
-        minCgpa: 7.5,
-        skills: ['Node.js', 'PostgreSQL', 'Redis', 'System Design'],
-        openings: 12, applicants: 4200, shortlistRatio: 0.003, interviewRounds: 3,
-        matchScore: 88, missingSkills: ['System Design'],
-        postedDate: "8th Mar'2026", deadline: '2026-04-01',
-        source: 'Company Career', sourceUrl: 'https://razorpay.com/jobs',
-        verified: true, batch: '2025-26',
-    },
-    {
-        id: 'feat_002',
-        company: 'Zepto',
-        companyLogo: 'Z',
-        companyColor: '#8B5CF6',
-        role: 'Full Stack Engineer',
-        location: 'Mumbai',
-        type: 'Full Time',
-        remote: false,
-        stipend: '-',
-        ctc: '₹18-25 LPA',
-        duration: '-',
-        minCgpa: 7.0,
-        skills: ['React', 'Node.js', 'TypeScript', 'MongoDB'],
-        openings: 20, applicants: 3100, shortlistRatio: 0.006, interviewRounds: 3,
-        matchScore: 91, missingSkills: ['MongoDB'],
-        postedDate: "5th Mar'2026", deadline: '2026-04-15',
-        source: 'LinkedIn', sourceUrl: 'https://linkedin.com/company/zepto',
-        verified: true, batch: '2025-26',
-    },
-    {
-        id: 'feat_003',
-        company: 'CRED',
-        companyLogo: 'C',
-        companyColor: '#1A1A2E',
-        role: 'Frontend Engineer',
-        location: 'Bangalore',
-        type: 'Full Time',
-        remote: false,
-        stipend: '-',
-        ctc: '₹22-32 LPA',
-        duration: '-',
-        minCgpa: 7.5,
-        skills: ['React', 'TypeScript', 'Performance Optimization', 'Testing'],
-        openings: 5, applicants: 2800, shortlistRatio: 0.002, interviewRounds: 4,
-        matchScore: 85, missingSkills: ['Performance Optimization', 'Testing'],
-        postedDate: "3rd Mar'2026", deadline: '2026-04-10',
-        source: 'Company Career', sourceUrl: 'https://cred.club/jobs',
-        verified: true, batch: '2025-26',
-    },
-];
-
-// Combined sorted by match score
-export const ALL_JOBS: Job[] = [...FEATURED_JOBS, ...KIIT_JOBS].sort((a, b) => b.matchScore - a.matchScore);
+// Sorted newest-record order is not derivable from the CSV date strings, so keep CSV order.
+export const ALL_JOBS: Job[] = KIIT_JOBS;

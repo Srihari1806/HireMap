@@ -356,7 +356,7 @@ export default function Resume() {
                     )}
                     {activeTab === 'templates' && (
                         <div>
-                            <p style={{ color: 'var(--color-text-muted)', marginBottom: 24, fontSize: '0.875rem' }}>40+ ATS-friendly templates designed by HR experts. Pick one and customize freely.</p>
+                            <p style={{ color: 'var(--color-text-muted)', marginBottom: 24, fontSize: '0.875rem' }}>Resume templates are not available yet. This page shows sample data.</p>
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 20 }}>
                                 {[...TEMPLATES, ...TEMPLATES].map((t, i) => (
                                     <div key={`${t.id}-${i}`} className={`template-card ${selectedTemplate === t.id && i < 4 ? 'selected' : ''}`}

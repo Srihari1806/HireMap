@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { analyticsAPI } from '../lib/insights-api';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, CheckCircle2, ChevronRight, Sparkles, User, Code2, Star, Briefcase, Rocket } from 'lucide-react';
@@ -62,11 +63,10 @@ export default function Onboarding() {
     const handleFinish = async () => {
         if (!user) { toast('Not logged in!', 'error'); return; }
         setSaving(true);
-        await new Promise(r => setTimeout(r, 900)); // simulate sync
 
         const profileData: Partial<UserProfile> = {
             name: form.name || user.name,
-            username: (form.name || user.name).toLowerCase().replace(/\s+/g, '') + Math.floor(Math.random() * 100),
+            username: (form.name || user.name).toLowerCase().replace(/\s+/g, '') + user.id.slice(0, 4).toLowerCase(),
             college: form.college,
             branch: form.branch,
             cgpa: form.cgpa,
@@ -86,10 +86,10 @@ export default function Onboarding() {
             projects: [],
             streak: 0,
             badges: form.github ? ['GitHub Connected'] : [],
-            leetcodeSolved: form.leetcode ? Math.floor(Math.random() * 50) + 10 : 0,
-            contestRating: form.leetcode ? Math.floor(Math.random() * 300) + 1200 : 0,
-            githubCommits: form.github ? Math.floor(Math.random() * 200) + 50 : 0,
-            publicRepos: form.github ? Math.floor(Math.random() * 12) + 2 : 0,
+            leetcodeSolved: 0, // only set from a verified source; never generated
+            contestRating: 0,
+            githubCommits: 0,
+            publicRepos: 0,
             onboardingComplete: true,
             createdAt: new Date().toISOString(),
         };
@@ -98,6 +98,7 @@ export default function Onboarding() {
         await saveProfile(user.id, profileData);
         setSaving(false);
         toast(`Profile created! Readiness: ${profileData.readinessScore}% 🎉`, 'success');
+        analyticsAPI.track('onboarding_completed');
         navigate('/dashboard');
     };
 

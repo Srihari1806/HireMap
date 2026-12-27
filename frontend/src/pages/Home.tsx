@@ -1,57 +1,25 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Code2, Zap, Users, Building2, GraduationCap, Globe, Star, TrendingUp, Shield, ChevronDown, Sparkles, FileText, Map, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 
-const COUNTER_TARGETS = [
-    { label: 'Students', value: 28400, suffix: '+', emoji: '🎓' },
-    { label: 'Companies', value: 340, suffix: '+', emoji: '🏢' },
-    { label: 'Job Matches', value: 92000, suffix: '+', emoji: '⚡' },
-    { label: 'Colleges', value: 180, suffix: '+', emoji: '🏛️' },
-];
-
-function AnimatedCounter({ target, suffix }: { target: number; suffix: string }) {
-    const [count, setCount] = useState(0);
-    const ref = useRef<HTMLSpanElement>(null);
-    const [started, setStarted] = useState(false);
-    useEffect(() => {
-        const observer = new IntersectionObserver(([e]) => { if (e.isIntersecting && !started) setStarted(true); });
-        if (ref.current) observer.observe(ref.current);
-        return () => observer.disconnect();
-    }, [started]);
-    useEffect(() => {
-        if (!started) return;
-        let frame: number;
-        const dur = 1800; const start = performance.now();
-        const animate = (now: number) => {
-            const p = Math.min((now - start) / dur, 1);
-            const e = 1 - Math.pow(1 - p, 3);
-            setCount(Math.floor(e * target));
-            if (p < 1) frame = requestAnimationFrame(animate);
-        };
-        frame = requestAnimationFrame(animate);
-        return () => cancelAnimationFrame(frame);
-    }, [started, target]);
-    return <span ref={ref}>{count.toLocaleString()}{suffix}</span>;
-}
-
 const FEATURES = [
     { icon: <Code2 size={22} />, color: '#ff6b4a', title: 'Talent Graph', desc: 'Auto-maps your skills, projects and coding activity into a searchable intelligence graph.' },
-    { icon: <Zap size={22} />, color: '#ffb84d', title: 'AI Job Matching', desc: 'Gets your skill match % for every job. Tells you exactly what to learn next.' },
-    { icon: <FileText size={22} />, color: '#00e5c3', title: 'AI Resume Builder', desc: 'GPT-4-powered resume builder with 40+ ATS-friendly templates. Export PDF in seconds.' },
+    { icon: <Zap size={22} />, color: '#ffb84d', title: 'AI Job Matching', desc: 'Compares your verified skills with the stated requirements of each job and shows what is missing.' },
+    { icon: <FileText size={22} />, color: '#00e5c3', title: 'AI Resume Builder', desc: 'Tailor your resume to a specific job using only facts from your verified profile. Requires your own AI provider key.' },
     { icon: <Globe size={22} />, color: '#4477ff', title: 'Cover Letter AI', desc: 'Generate a job-specific cover letter in seconds. No typing needed.' },
     { icon: <TrendingUp size={22} />, color: '#a855f7', title: 'Smart Roadmaps', desc: 'Role-specific week-by-week prep plans, adapted to your current skill gap.' },
     { icon: <Map size={22} />, color: '#ec4899', title: 'Career Map', desc: 'Visualize career paths, explore salary ranges, and find the fastest route to your dream role.' },
-    { icon: <CheckCircle2 size={22} />, color: '#10b981', title: 'ATS Resume Checker', desc: 'Score your resume against real hiring criteria. Instant fixes and keyword recommendations.' },
-    { icon: <Shield size={22} />, color: '#f97316', title: 'College DNA', desc: 'Unfiltered placement truth, ROI scores, and internship exposure for 180+ colleges.' },
+    { icon: <CheckCircle2 size={22} />, color: '#10b981', title: 'ATS Resume Checker', desc: 'See which keywords from a specific job your resume covers and which it does not. This is an estimate, not an employer ATS score.' },
+    { icon: <Shield size={22} />, color: '#f97316', title: 'College DNA', desc: 'Placement records contributed by colleges, shown with their source.' },
 ];
 
 const TOOLS = [
-    { name: 'AI Resume Builder', desc: 'GPT-4 powered', color: '#ff6b4a' },
+    { name: 'Resume Studio', desc: 'Bring your own AI key', color: '#ff6b4a' },
     { name: 'AI Cover Letter', desc: 'Job-specific drafts', color: '#ffb84d' },
-    { name: '40+ Templates', desc: 'ATS-friendly', color: '#00e5c3' },
-    { name: 'ATS Checker', desc: 'Beat the bots', color: '#4477ff' },
+    { name: 'Private resume storage', desc: 'Only you can open it', color: '#00e5c3' },
+    { name: 'Keyword coverage check', desc: 'Deterministic, explained', color: '#4477ff' },
     { name: 'Career Map', desc: 'Visual path explorer', color: '#a855f7' },
     { name: 'AI Rewriter', desc: 'Upgrade any resume', color: '#ec4899' },
     { name: 'Job Matching', desc: 'Skill % score', color: '#10b981' },
@@ -117,7 +85,7 @@ export default function Home() {
                 <motion.div style={{ opacity: heroOpacity, y: heroY }}>
                     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
                         style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 28, background: 'rgba(255,107,74,0.1)', border: '1px solid rgba(255,107,74,0.3)', borderRadius: 999, padding: '6px 18px', fontSize: '0.8rem', fontWeight: 600, color: '#ff9d87' }}>
-                        <Star size={12} fill="#ff9d87" /> The AI Career Platform for Students
+                        <Star size={12} fill="#ff9d87" /> A career agent for students and early-career engineers
                     </motion.div>
 
                     <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1 }}
@@ -158,21 +126,6 @@ export default function Home() {
                 <motion.div animate={{ y: [0, 8, 0] }} transition={{ repeat: Infinity, duration: 2 }} style={{ position: 'absolute', bottom: 32, color: 'var(--color-text-muted)' }}>
                     <ChevronDown size={20} />
                 </motion.div>
-            </section>
-
-            {/* STATS */}
-            <section style={{ padding: '60px 48px', background: 'var(--color-surface)', borderTop: '1px solid var(--color-border)', borderBottom: '1px solid var(--color-border)' }}>
-                <div style={{ maxWidth: 1000, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 32, textAlign: 'center' }}>
-                    {COUNTER_TARGETS.map(({ label, value, suffix, emoji }) => (
-                        <div key={label}>
-                            <div style={{ fontSize: '1.5rem', marginBottom: 4 }}>{emoji}</div>
-                            <div style={{ fontSize: 'clamp(1.8rem, 3vw, 2.8rem)', fontWeight: 900, color: 'var(--color-primary)', fontFamily: 'var(--font-display)' }}>
-                                <AnimatedCounter target={value} suffix={suffix} />
-                            </div>
-                            <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', marginTop: 4, fontWeight: 500 }}>{label}</div>
-                        </div>
-                    ))}
-                </div>
             </section>
 
             {/* TOOLS BELT */}
@@ -227,7 +180,7 @@ export default function Home() {
                     <h2 style={{ textAlign: 'center', fontSize: 'clamp(1.8rem, 3.5vw, 2.8rem)', fontWeight: 900, marginBottom: 60, fontFamily: 'var(--font-display)' }}>Built for everyone in the talent loop</h2>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 24 }}>
                         {[
-                            { icon: <Users size={26} />, color: '#ff6b4a', who: 'Students', pts: ['AI-powered resume in seconds', 'ATS score & instant fixes', 'Cover letter generator', 'Career path explorer', 'Smart job matching', 'Personalized roadmaps'] },
+                            { icon: <Users size={26} />, color: '#ff6b4a', who: 'Students', pts: ['Resume tailored from your verified profile', 'Resume keyword coverage per job', 'Cover letters (with your own AI key)', 'Career path explorer', 'Smart job matching', 'Personalized roadmaps'] },
                             { icon: <Building2 size={26} />, color: '#00e5c3', who: 'Companies', pts: ['Search verified talent', 'Filter by CGPA + skills', 'See live coding stats', 'AI-ranked matching', 'Direct messaging', 'Campus hiring portal'] },
                             { icon: <GraduationCap size={26} />, color: '#ffb84d', who: 'Colleges', pts: ['Upload & verify student data', 'College DNA analytics', 'Track placement outcomes', 'Invite recruiters directly', 'Real-time dashboard', 'Brochure generator'] },
                         ].map(({ icon, color, who, pts }) => (
@@ -290,7 +243,7 @@ export default function Home() {
                     {[
                         { q: 'Is HireMap free?', a: 'Yes! The core features — resume building, ATS checking, and job matching — are completely free. Premium AI features are available with a Pro plan.' },
                         { q: 'Does it work for freshers?', a: 'Absolutely. HireMap is built specifically for students and fresh graduates. We help you showcase projects, coding profiles, and skills even without work experience.' },
-                        { q: 'How does the AI resume builder work?', a: 'You provide your job title. Our GPT-4-powered AI generates a professional resume draft in seconds from your profile data. You can edit, choose a template, and export as PDF.' },
+                        { q: 'How does the AI resume builder work?', a: 'You provide your job title. With your own AI provider key connected, HireMap drafts changes from your verified profile data. You review and approve each change before anything is saved.' },
                         { q: 'Is my data safe?', a: 'Your data is stored securely and never shared without consent. We use end-to-end encryption for all sensitive profile information.' },
                     ].map(({ q, a }) => (
                         <details key={q} style={{ marginBottom: 12, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 12, overflow: 'hidden' }}>
@@ -311,7 +264,7 @@ export default function Home() {
                     <h2 style={{ fontSize: 'clamp(2rem, 4vw, 3.5rem)', fontWeight: 900, marginBottom: 16, fontFamily: 'var(--font-display)' }}>
                         Stop guessing. <span className="gradient-text">Start mapping.</span>
                     </h2>
-                    <p style={{ fontSize: '1.1rem', color: 'var(--color-text-secondary)', marginBottom: 40 }}>Join 28,400+ students who replaced 6 platforms with one.</p>
+                    <p style={{ fontSize: '1.1rem', color: 'var(--color-text-secondary)', marginBottom: 40 }}>Replace six tabs with one place to find, prepare and track applications.</p>
                     <Link to="/auth" style={{ padding: '16px 44px', background: 'var(--color-primary)', color: 'white', borderRadius: 12, fontWeight: 700, fontSize: '1rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 8, boxShadow: '0 8px 36px rgba(255,107,74,0.4)' }}>
                         Build Your Free Resume <ArrowRight size={18} />
                     </Link>

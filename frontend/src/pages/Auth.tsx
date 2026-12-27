@@ -93,7 +93,7 @@ export default function Auth() {
                                 {mode === 'login' ? 'Welcome back 👋' : 'Join the network'}
                             </h1>
                             <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
-                                {mode === 'login' ? 'Your talent dashboard awaits.' : 'Join 28,400+ students landing better jobs.'}
+                                {mode === 'login' ? 'Your talent dashboard awaits.' : 'Create your account to start tracking applications.'}
                             </p>
                         </motion.div>
                     </AnimatePresence>

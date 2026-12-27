@@ -1,45 +1,50 @@
-databases:
-  # 1. The PostgreSQL Database
-  - name: hiremap-db
-    plan: free
-    databaseName: hiremap
-    user: hiremap_user
+# Render blueprint for the HireMap API on the FREE tier. Review docs/DEPLOYMENT.md before applying it.
+# Nothing here deploys by itself.
+#
+# Free-tier trade-offs:
+# - The service sleeps after about 15 minutes without traffic; the first request afterwards takes 30-60 seconds.
+#   .github/workflows/cron.yml calls /api/cron/tick every 30 minutes so job sync and autopilot runs still happen.
+# - There is no persistent disk. Resume files are stored in PostgreSQL instead (Resume.fileData), so they survive redeploys.
+# - The database is NOT defined here: use a free external PostgreSQL (Neon or Supabase) and paste its connection
+#   string into DATABASE_URL in the Render dashboard. Render's own free database expires.
 
 services:
-  # 2. Redis Cache
-  - type: redis
-    name: hiremap-redis
-    plan: free
-    ipAllowList: [] # empty means all services in this Render account can connect
-
-  # 3. The Node.js Web App
   - type: web
     name: hiremap-api
-    env: node
+    runtime: node
     plan: free
-    buildCommand: "cd backend && npm install --include=dev && npx prisma generate && npm run build"
-    preDeployCommand: "cd backend && npx prisma db push --accept-data-loss"
+    healthCheckPath: /health
+    buildCommand: "cd backend && npm ci --include=dev && npx prisma generate && npm run build"
+    # Versioned, non-destructive migrations only. If the database already exists from `db push`, baseline it first
+    # (see docs/DEPLOYMENT.md) or this step will fail on the first migration.
+    # NOTE: preDeployCommand may not be available on the free plan; if Render rejects it, append
+    # `&& npx prisma migrate deploy` to buildCommand instead.
+    preDeployCommand: "cd backend && npx prisma migrate deploy"
     startCommand: "cd backend && npm run start"
     envVars:
       - key: NODE_VERSION
-        value: "20.10.0"
-      - key: DATABASE_URL
-        fromDatabase:
-          name: hiremap-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          type: redis
-          name: hiremap-redis
-          property: connectionString
+        value: "22"
       - key: NODE_ENV
         value: production
       - key: ENABLE_CRON
         value: "true"
-      # You MUST manually fill these out in the Render Dashboard after importing:
+      - key: ENABLE_INGESTION
+        value: "true"
+      # Demo fixtures and custom LLM base URLs stay off in production.
+      - key: ALLOW_DEMO_DATA
+        value: "false"
+      - key: ALLOW_LOCAL_LLM
+        value: "false"
+      # Secrets and per-environment values: set these in the Render dashboard. Never commit them.
+      - key: DATABASE_URL         # Neon/Supabase connection string (add ?sslmode=require if it is not already there)
+        sync: false
       - key: JWT_SECRET
         sync: false
-      - key: FRONTEND_URL
+      - key: ENCRYPTION_KEY       # generated once; changing it makes stored AI keys unreadable
+        generateValue: true
+      - key: CRON_SECRET          # same value as the GitHub secret of the same name
+        generateValue: true
+      - key: FIREBASE_PROJECT_ID
         sync: false
-      - key: ANTHROPIC_API_KEY
+      - key: FRONTEND_URL         # your Vercel URL; comma-separate several; used for CORS
         sync: false

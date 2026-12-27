@@ -83,7 +83,7 @@ const ALL_SOURCES: DataSource[] = ['KIIT T&P', 'Company Career', 'LinkedIn', 'In
 
 const ROLE_FILTERS = ['All Roles', 'Full Stack', 'Backend', 'Frontend', 'Data Science', 'DevOps', 'AI/ML', 'Business Analyst', 'Others'];
 const TYPE_FILTERS = ['All', 'Internship', 'Full Time'];
-const SORT_OPTIONS = ['Best Match', 'Highest CTC', 'Latest', 'CGPA Friendly'];
+const SORT_OPTIONS = ['Latest', 'Highest CTC', 'CGPA Friendly'];
 
 function jobMatchesRole(job: Job, role: string): boolean {
     if (role === 'All Roles') return true;
@@ -103,9 +103,8 @@ export default function JobHub() {
     const [activeRole, setActiveRole] = useState('All Roles');
     const [activeType, setActiveType] = useState('All');
     const [activeSource, setActiveSource] = useState<'All' | DataSource>('All');
-    const [matchFilter, setMatchFilter] = useState(false);
     const [cgpaFilter, setCgpaFilter] = useState(6.0);
-    const [sortBy, setSortBy] = useState('Best Match');
+    const [sortBy, setSortBy] = useState('Latest');
     const [showFilters, setShowFilters] = useState(true);
     const [remoteOnly, setRemoteOnly] = useState(false);
     const [viewMode, setViewMode] = useState<'list' | 'company'>('list');
@@ -114,15 +113,13 @@ export default function JobHub() {
         let jobs = ALL_JOBS.filter(j => {
             if (activeType !== 'All' && j.type !== activeType) return false;
             if (activeSource !== 'All' && j.source !== activeSource) return false;
-            if (matchFilter && j.matchScore < 70) return false;
             if (j.minCgpa > cgpaFilter) return false;
             if (remoteOnly && !j.remote) return false;
             if (!jobMatchesRole(j, activeRole)) return false;
             return true;
         });
 
-        if (sortBy === 'Best Match') jobs = [...jobs].sort((a, b) => b.matchScore - a.matchScore);
-        else if (sortBy === 'Highest CTC') {
+        if (sortBy === 'Highest CTC') {
             jobs = [...jobs].sort((a, b) => {
                 const getN = (ctc: string) => { const m = ctc.match(/[\d.]+/); return m ? parseFloat(m[0]) : 0; };
                 return getN(b.ctc) - getN(a.ctc);
@@ -136,7 +133,7 @@ export default function JobHub() {
         }
 
         return jobs;
-    }, [activeRole, activeType, activeSource, matchFilter, cgpaFilter, sortBy, remoteOnly]);
+    }, [activeRole, activeType, activeSource, cgpaFilter, sortBy, remoteOnly]);
 
     const groupedByCompany = useMemo(() => {
         const map = new Map<string, typeof filtered>();
@@ -176,10 +173,6 @@ export default function JobHub() {
                             {/* Smart filters */}
                             <div style={{ marginBottom: 18 }}>
                                 <div style={{ fontSize: '0.65rem', color: 'var(--color-text-muted)', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Smart Filters</div>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, cursor: 'pointer' }}>
-                                    <input type="checkbox" checked={matchFilter} onChange={e => setMatchFilter(e.target.checked)} style={{ accentColor: '#6366f1' }} />
-                                    <span style={{ fontSize: '0.8rem' }}>I qualify (70%+ match)</span>
-                                </label>
                                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
                                     <input type="checkbox" checked={remoteOnly} onChange={e => setRemoteOnly(e.target.checked)} style={{ accentColor: '#6366f1' }} />
                                     <span style={{ fontSize: '0.8rem' }}>Remote / WFH only</span>
@@ -240,7 +233,7 @@ export default function JobHub() {
                 <div style={{ marginBottom: 16 }}>
                     <h1 style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: 4 }}>Job Opportunities</h1>
                     <p style={{ color: 'var(--color-text-muted)', fontSize: '0.8rem' }}>
-                        {ALL_JOBS.length} listings · KIIT T&P data + live company openings · Batch 2025-26
+                        {ALL_JOBS.length} historical placement records · KIIT T&P · Batch 2025-26 · not a live job feed
                     </p>
                 </div>
 
@@ -292,9 +285,9 @@ export default function JobHub() {
                     >
                         <BadgeCheck size={15} color="#fbbf24" style={{ flexShrink: 0 }} />
                         <span style={{ color: 'var(--color-text-secondary)' }}>
-                            <strong style={{ color: '#fbbf24' }}>KIIT T&P Verified</strong> —
-                            {' '}All listings sourced from KIIT University Training & Placement Department, Batch 2025-26.
-                            Stipend, CGPA criteria, and CTC are as officially communicated.
+                            <strong style={{ color: '#fbbf24' }}>KIIT T&P records</strong> —
+                            {' '}Company, role, stipend, CGPA criteria and CTC are copied from the T&P sheet for Batch 2025-26.
+                            These are past records, not confirmed open vacancies. Verify on the official channel before applying.
                         </span>
                     </motion.div>
                 )}
@@ -367,7 +360,6 @@ export default function JobHub() {
                                     <Link to={`/jobs/${job.id}`} key={job.id} style={{ display: 'block', textDecoration: 'none', padding: '12px 14px', background: 'var(--color-surface-2)', borderRadius: 10, border: '1px solid var(--color-border)', color: 'inherit', transition: 'border-color 0.2s' }} onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--color-primary)'} onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--color-border)'}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, gap: 10 }}>
                                             <div style={{ fontWeight: 600, fontSize: '0.85rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{job.role}</div>
-                                            {job.matchScore >= 70 && <span style={{ fontSize: '0.65rem', color: '#10b981', fontWeight: 700, flexShrink: 0 }}>{job.matchScore}% Match</span>}
                                         </div>
                                         <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', display: 'flex', gap: 10 }}>
                                             <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><MapPin size={10} /> {job.location}</span>
@@ -460,14 +452,6 @@ function JobCard({ job, index }: { job: Job; index: number }) {
 
                         {/* Match score & save */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                            <div style={{
-                                padding: '4px 12px', borderRadius: 999, fontWeight: 700, fontSize: '0.8rem',
-                                background: job.matchScore >= 80 ? 'rgba(16,185,129,0.12)' : job.matchScore >= 60 ? 'rgba(245,158,11,0.12)' : 'rgba(239,68,68,0.12)',
-                                color: job.matchScore >= 80 ? '#10b981' : job.matchScore >= 60 ? '#f59e0b' : '#ef4444',
-                                border: `1px solid ${job.matchScore >= 80 ? '#10b98130' : job.matchScore >= 60 ? '#f59e0b30' : '#ef444430'}`
-                            }}>
-                                {job.matchScore}% Match
-                            </div>
                             <button
                                 onClick={() => setSaved(s => !s)}
                                 style={{
@@ -480,20 +464,6 @@ function JobCard({ job, index }: { job: Job; index: number }) {
                         </div>
                     </div>
                 </div>
-            </div>
-
-            {/* Skills */}
-            <div style={{ display: 'flex', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
-                {job.skills.map(s => (
-                    <span key={s} style={{
-                        padding: '2px 9px', borderRadius: 5, fontSize: '0.7rem', fontWeight: 500,
-                        background: job.missingSkills.includes(s) ? 'rgba(239,68,68,0.08)' : 'var(--color-surface-2)',
-                        color: job.missingSkills.includes(s) ? '#fca5a5' : 'var(--color-text-secondary)',
-                        border: `1px solid ${job.missingSkills.includes(s) ? 'rgba(239,68,68,0.2)' : 'var(--color-border)'}`,
-                    }}>
-                        {job.missingSkills.includes(s) ? '! ' : '✓ '}{s}
-                    </span>
-                ))}
             </div>
 
             {/* Bottom row */}

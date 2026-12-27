@@ -49,6 +49,8 @@ services:
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production-32-chars-min}
       JWT_EXPIRES_IN: 7d
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY}
+      ALLOW_LOCAL_LLM: ${ALLOW_LOCAL_LLM:-false}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       NODE_ENV: production
@@ -62,11 +64,11 @@ services:
       redis:
         condition: service_healthy
     volumes:
-      - uploads_data:/app/uploads
+      - storage_data:/app/storage
       - logs_data:/app/logs
 
 volumes:
   postgres_data:
   redis_data:
-  uploads_data:
+  storage_data:
   logs_data:

@@ -3,7 +3,16 @@ import Home from './pages/Home';
 import Auth from './pages/Auth';
 import Onboarding from './pages/Onboarding';
 import DashboardLayout from './layouts/DashboardLayout';
-import StudentDashboard from './pages/StudentDashboard';
+import CommandCenter from './pages/CommandCenter';
+import Applications from './pages/Applications';
+import ResumeStudio from './pages/ResumeStudio';
+import MarketIntelligence from './pages/MarketIntelligence';
+import Radar from './pages/Radar';
+import ApplicationWorkspace from './pages/ApplicationWorkspace';
+import CareerGPS from './pages/CareerGPS';
+import CareerAgent from './pages/CareerAgent';
+import CandidateProfile from './pages/CandidateProfile';
+import IngestionAdmin from './pages/IngestionAdmin';
 import JobHub from './pages/JobHub';
 import JobDetail from './pages/JobDetail';
 import JobRoadmap from './pages/JobRoadmap';
@@ -14,6 +23,8 @@ import Progress from './pages/Progress';
 import Profile from './pages/Profile';
 import Resume from './pages/Resume';
 import CareerMap from './pages/CareerMap';
+import AutopilotStudio from './pages/AutopilotStudio';
+import AISettings from './pages/AISettings';
 import { useAuth } from './lib/auth';
 import Chatbot from './components/Chatbot';
 
@@ -42,8 +53,13 @@ export default function App() {
                         <DashboardLayout />
                     </ProtectedRoute>
                 }>
-                    <Route path="/dashboard" element={<StudentDashboard />} />
-                    <Route path="/jobs" element={<JobHub />} />
+                    <Route path="/dashboard" element={<CommandCenter />} />
+                    <Route path="/applications" element={<Applications />} />
+                    <Route path="/studio" element={<ResumeStudio />} />
+                    <Route path="/market" element={<MarketIntelligence />} />
+                    <Route path="/agent" element={<CareerAgent />} />
+                    <Route path="/jobs" element={<Radar />} />
+                    <Route path="/records" element={<JobHub />} />
                     <Route path="/jobs/:id" element={<JobDetail />} />
                     <Route path="/jobs/:id/roadmap" element={<JobRoadmap />} />
                     <Route path="/colleges" element={<CollegeHub />} />
@@ -51,8 +67,14 @@ export default function App() {
                     <Route path="/community" element={<Community />} />
                     <Route path="/progress" element={<Progress />} />
                     <Route path="/profile" element={<Profile />} />
+                    <Route path="/gps" element={<CareerGPS />} />
+                    <Route path="/prepare" element={<ApplicationWorkspace />} />
+                    <Route path="/candidate" element={<CandidateProfile />} />
+                    <Route path="/admin/ingestion" element={<IngestionAdmin />} />
                     <Route path="/resume" element={<Resume />} />
                     <Route path="/career-map" element={<CareerMap />} />
+                    <Route path="/autopilot" element={<AutopilotStudio />} />
+                    <Route path="/settings/ai" element={<AISettings />} />
                 </Route>
             </Routes>
             <Chatbot />

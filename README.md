@@ -1,190 +1,82 @@
-# HireMap – AI Talent Intelligence Platform
+# HireMap
 
-> **The only career platform students need.** AI resume builder, ATS checker, cover letter generator, career map, smart roadmaps and real-time job matching — all in one place.
+A candidate-first career agent: it finds real openings from company career boards, checks whether you are eligible, explains how well you fit, prepares a truthful application package for you to review, and tracks the outcome. **It never submits an application for you.**
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-orange?style=for-the-badge&logo=github)](https://srihari1806.github.io/HireMap/)
-[![Made with React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript)](https://typescriptlang.org)
-[![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=for-the-badge&logo=vite)](https://vitejs.dev)
+> Status: working MVP under active development. See [docs/DEVELOPMENT_LEDGER.md](docs/DEVELOPMENT_LEDGER.md) for what is verified and what is not, and [Known limitations](#known-limitations).
 
----
+## What it does
 
-## 🚀 What is HireMap?
-
-HireMap is a full-stack AI career intelligence platform built for Indian engineering students. It replaces 6+ fragmented career tools with one seamless experience:
-
-| Feature | Description |
+| Step | What is real today |
 |---|---|
-| 🤖 **AI Resume Builder** | GPT-4 powered. 40+ ATS-friendly templates. Export to PDF |
-| 📝 **AI Cover Letter** | Job-specific cover letters in 10 seconds |
-| ✅ **ATS Resume Checker** | Score your resume, get instant keyword fixes |
-| 🗺️ **Career Map** | Explore paths (SDE, ML, PM, DevOps), see match %, skill gap & roadmap |
-| ⚡ **Smart Job Matching** | See your exact skill match % before applying |
-| 📚 **Resume Examples** | Browse 1500+ resumes that got people hired at top companies |
-| 🧭 **Smart Roadmaps** | Week-by-week prep plans tailored to your skill gap |
-| 🏛️ **College DNA** | Unfiltered placement truth, ROI scores, and internship data |
-| 👥 **Community** | Connect with peers, share tips, find collaborators |
-| 🔐 **Auth** | Email/Password + Google + GitHub sign-in (localStorage-backed) |
+| Discover | Hourly sync of public Greenhouse and Lever boards for a registry of 25 companies; canonical-URL dedupe; expiry detection; manual job import |
+| Understand you | Resume upload (PDF; DOCX text extraction), rule-based parsing, a candidate profile where every fact is tagged *confirmed*, *from resume* or *AI-inferred*, with evidence |
+| Evaluate | **Eligibility firewall** (graduation year, degree, experience, work authorization, location) runs before any score; a skills match never overrides a failed requirement |
+| Match | Explainable score (required/preferred skills, experience, projects, education, preferences), shown as HireMap's estimate, not an employer ATS score |
+| Prepare | Per-job resume version from confirmed facts only, shown as original → suggested → reason → evidence; you approve, reject or edit each change; PDF download; screening answers; optional cover letter |
+| Bring your own AI | OpenAI, Anthropic, Gemini, Groq, OpenRouter or a local endpoint; keys encrypted at rest; explicit consent before resume text is sent; daily/monthly/per-task limits; kill switch. Everything above except rewrites, cover letters and AI answers works without a key |
+| Autopilot | Persisted workflows with schedule, pause/resume/cancel/retry, approval gate, daily package cap, restart recovery |
+| Assisted form filling | Field-mapping plan and a Playwright runner for HireMap's own controlled test form. Not for real employer sites |
+| Career GPS | Skill graph from real listings minus your confirmed skills, with prerequisites, evidence and persisted progress |
 
----
-
-## 🖥️ Live Demo
-
-**🔗 [srihari1806.github.io/HireMap](https://srihari1806.github.io/HireMap/)**
-
-> **Quick login:** Click **"Sign in with Google"** to instantly load the creator's full profile — Srihari Beesetti (KIIT CSE '27), with all coding stats, skills, and projects pre-loaded.
-
----
-
-## ✨ Design System
-
-| Token | Value |
-|---|---|
-| Primary | Coral `#ff6b4a` |
-| Accent | Electric teal `#00e5c3` |
-| Warn | Vivid amber `#ffb84d` |
-| Background | Deep space `#080b12` |
-| Heading font | Syne (Google Fonts) |
-| Body font | DM Sans (Google Fonts) |
-
----
-
-## 🏗️ Tech Stack
-
-### Frontend
-- **React 19** + **TypeScript 5** — Component framework
-- **Vite 7** — Build tool & dev server
-- **React Router v6** (HashRouter) — Client-side routing
-- **Framer Motion** — All animations & page transitions
-- **Tailwind CSS** + Custom CSS variables — Design system
-- **Lucide React** — Icons
-- **Zustand** + `localStorage` — State & persistence
-
-### Backend _(in development)_
-- **Node.js** + **Express** — REST API
-- **PostgreSQL** + **Redis** — Database & caching
-- **Sequelize** — ORM
-
----
-
-## 📁 Project Structure
+## Repository layout
 
 ```
-HireMap/
-├── frontend/
-│   ├── src/
-│   │   ├── lib/
-│   │   │   ├── auth.tsx          # Auth context (email + OAuth)
-│   │   │   ├── profileStore.ts   # Per-user localStorage profile store
-│   │   │   ├── toast.tsx         # Toast notification system
-│   │   │   ├── mockData.ts       # Static demo data
-│   │   │   └── jobData.ts        # KIIT T&P placement data (2025-26)
-│   │   ├── pages/
-│   │   │   ├── Home.tsx          # Landing page
-│   │   │   ├── Auth.tsx          # Login / Signup
-│   │   │   ├── Onboarding.tsx    # 5-step new user profile setup
-│   │   │   ├── StudentDashboard.tsx
-│   │   │   ├── Resume.tsx        # Resume Studio (Builder, Templates, ATS, Cover Letter)
-│   │   │   ├── CareerMap.tsx     # Career path explorer + skill gap
-│   │   │   ├── JobHub.tsx        # Job listings with KIIT T&P data
-│   │   │   ├── CollegeHub.tsx    # College DNA explorer
-│   │   │   ├── Profile.tsx       # Editable user profile
-│   │   │   ├── Progress.tsx      # Learning progress tracker
-│   │   │   └── Community.tsx     # Peer community
-│   │   ├── layouts/
-│   │   │   └── DashboardLayout.tsx  # Sidebar + header shell
-│   │   ├── App.tsx               # Routing + ProtectedRoute
-│   │   ├── main.tsx              # Providers (Auth, Toast)
-│   │   └── index.css             # Global design system & CSS variables
-│   └── package.json
-└── backend/
-    ├── routes/                   # Express routes (jobs, colleges, auth)
-    ├── models/                   # Sequelize models
-    └── index.js
+backend/    Express 5 + Prisma 5 + PostgreSQL (src/lib = pure logic, src/routes, src/services, src/ingestion)
+frontend/   React 19 + Vite + TypeScript (React Flow for graphs), HashRouter
+docs/       plan, ledger, architecture, API, workflows, evaluation, case study, demo script
 ```
 
----
+## Run it locally
 
-## 🔐 Authentication
+Requirements: Node 20+, PostgreSQL 14+, a Firebase project (for sign-in).
 
-Authentication is handled client-side via `localStorage` for this demo. In production this would connect to a real OAuth provider.
-
-| Method | Behaviour |
-|---|---|
-| Email / Password | Stored hashed (btoa) per-user in localStorage |
-| **Google** | Signs in as **sriharibeesetti@gmail.com** (creator's full profile) |
-| GitHub | Creates a guest session |
-| Sign Up | Stores new user → redirects to 5-step **Onboarding** |
-
----
-
-## 👤 User Profiles
-
-Each user's profile is stored independently in `localStorage` keyed by their user ID:
-
-- **New users** → complete 5-step onboarding → profile saved → dashboard shows their own data
-- **Google login** → instantly loads creator (Srihari's) full profile with all stats
-- **Unonboarded users** → see Srihari's profile as an "Example Profile" demo with a "Build Mine →" CTA
-- **Profile page** → fully editable (name, college, bio, skills, projects, career intent)
-
----
-
-## 🚀 Running Locally
-
-```bash
-# Clone
-git clone https://github.com/Srihari1806/HireMap.git
-cd HireMap/frontend
-
-# Install
+```powershell
+cd backend
+copy .env.example .env      # fill in values; never commit .env
 npm install
-
-# Dev server
+npx prisma generate
+npx prisma migrate deploy
 npm run dev
-# → http://localhost:5173/HireMap/
+```
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+Seed the company registry from `/admin/ingestion` (admin role) and run a sync; nothing is seeded automatically.
+
+### Environment variables (names only)
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection |
+| `JWT_SECRET`, `ENCRYPTION_KEY` | session signing; AES-256-GCM key for stored AI keys |
+| `FIREBASE_PROJECT_ID` | audience for Firebase ID-token verification |
+| `FRONTEND_URL` | CORS origin |
+| `PRIVATE_STORAGE_DIR` | where uploaded resumes live (outside any served folder; use a persistent volume) |
+| `ENABLE_CRON`, `ENABLE_INGESTION` | set `false` to disable schedulers |
+| `ALLOW_DEMO_DATA`, `ALLOW_LOCAL_LLM` | off by default; demo fixtures and custom LLM base URLs |
+| `ENABLE_BROWSER_AUTOMATION`, `PUBLIC_API_URL` | optional: Playwright fill of the controlled test form |
+| `TEST_DATABASE_URL` | optional: enables database integration tests (database name must contain "test") |
+
+## Tests
+
+```powershell
+cd backend; npm test                 # 132 unit and evaluation tests, no database needed (Linux/WSL)
+cd backend; npm run test:integration # needs TEST_DATABASE_URL; or run scripts/wsl-integration.sh on Windows
+cd frontend; npm run build
 ```
 
-> No backend or API keys needed. The app runs fully offline using localStorage.
+## Deploying
 
----
+Step-by-step runbook: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). The existing production database was created with `db push` and must be baselined before the migrations run. The free setup is Vercel + Neon/Supabase + Render free + a GitHub Actions schedule; resume files are stored in PostgreSQL because the free host has no disk.
 
-## 📦 Deployment
+## Known limitations
 
-The frontend is deployed to **GitHub Pages** via GitHub Actions on every push to `main`.
+See [docs/DEVELOPMENT_LEDGER.md](docs/DEVELOPMENT_LEDGER.md). Highlights: resume parsing is rule-based and tuned on a few layouts; several older pages (dashboard, progress, resume, colleges, community, old career map) still show labelled sample data; real-employer form filling is not built; the workflow runner is single-instance; learning links are not included because none are verified.
 
-```bash
-# Build
-npm run build
+## Documentation
 
-# Deploy (automatic via .github/workflows)
-git push origin main
-```
+[Architecture](docs/ARCHITECTURE.md) · [API](docs/API_CONTRACTS.md) · [Agent workflows](docs/AGENT_WORKFLOWS.md) · [Career agent on n8n](docs/N8N_AGENT.md) · [Evaluation](docs/EVALUATION_REPORT.md) · [Open-source decisions](docs/OPEN_SOURCE_INTEGRATION.md) · [Case study](docs/PRODUCT_CASE_STUDY.md) · [Demo script](docs/DEMO_SCRIPT.md)
 
----
-
-## 🗺️ Roadmap
-
-- [ ] Real Google / GitHub OAuth (Firebase Auth)
-- [ ] GPT-4 API integration for resume generation & cover letters
-- [ ] PostgreSQL backend for persistent user data
-- [ ] GitHub API integration for live commit stats
-- [ ] LeetCode API for live problem-solving stats
-- [ ] PDF export for resumes
-- [ ] Mobile-responsive layout polish
-- [ ] Company recruiter portal
-
----
-
-## 👨‍💻 Creator
-
-**Srihari Beesetti** — B.Tech CSE, KIIT University (Class of 2027)
-
-- 🐙 GitHub: [@Srihari1806](https://github.com/Srihari1806)
-- 💻 LeetCode: [srihari1806](https://leetcode.com/u/srihari1806)
-- 📧 Email: sriharibeesetti@gmail.com
-
----
-
-## 📄 License
-
-MIT — feel free to fork, build on top, and share.
+Third-party licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
