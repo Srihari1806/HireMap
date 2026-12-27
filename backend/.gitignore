@@ -3,3 +3,11 @@ node_modules
 .env
 
 /generated/prisma
+
+# build output, logs and private storage must never be committed
+dist
+logs
+storage
+uploads
+*.txt
+!README.txt

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Edit3, Share2, ExternalLink, Plus, X, Save, CheckCircle2, Github, Star, BookOpen, Briefcase } from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import { getProfile, saveProfile, calcReadiness, DEMO_PROFILE, DEFAULT_PROFILE, type UserProfile, type Project } from '../lib/profileStore';
+import { getProfile, saveProfile, calcReadiness, DEFAULT_PROFILE, type UserProfile, type Project } from '../lib/profileStore';
 import { useToast } from '../lib/toast';
 
 type Tab = 'overview' | 'projects' | 'skills' | 'edit';
@@ -32,7 +32,7 @@ function SkillBadge({ skill, removable, onRemove }: { skill: string; removable?:
 export default function Profile() {
     const { user } = useAuth();
     const { toast } = useToast();
-    const [profile, setProfile] = useState<UserProfile>(DEMO_PROFILE);
+    const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
     const [activeTab, setActiveTab] = useState<Tab>('overview');
     const [isDemo, setIsDemo] = useState(false);
     const [newSkill, setNewSkill] = useState('');
@@ -42,7 +42,7 @@ export default function Profile() {
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
-        if (!user) { setProfile(DEMO_PROFILE); setIsDemo(true); return; }
+        if (!user) { setProfile(DEFAULT_PROFILE); setIsDemo(true); return; }
 
         getProfile(user.id).then(stored => {
             if (!stored.onboardingComplete) {
@@ -123,7 +123,7 @@ export default function Profile() {
                     style={{ padding: '12px 20px', background: 'rgba(255,184,77,0.1)', border: '1px solid rgba(255,184,77,0.3)', borderRadius: 12, marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.875rem', color: 'var(--color-warn)' }}>
                         <Star size={15} />
-                        <strong>Example Profile</strong> — This is Srihari's demo profile. Complete onboarding to create your own!
+                        <strong>Profile not set up</strong> — Complete onboarding to create your profile.
                     </div>
                     <a href="/#/onboarding" style={{ padding: '6px 16px', background: 'var(--color-warn)', color: 'black', borderRadius: 8, fontSize: '0.78rem', fontWeight: 700, textDecoration: 'none' }}>Build Mine →</a>
                 </motion.div>

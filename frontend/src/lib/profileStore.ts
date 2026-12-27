@@ -1,5 +1,4 @@
 // Per-user profile data store backed by localStorage.
-// Srihari's data (MOCK_STUDENT) is the demo/example profile shown to new users.
 
 export interface Project {
     id: string;
@@ -79,42 +78,6 @@ export const DEFAULT_PROFILE: UserProfile = {
     publicRepos: 0,
     onboardingComplete: false,
     createdAt: new Date().toISOString(),
-};
-
-// Srihari's data — pinned as the example/demo profile
-export const DEMO_PROFILE: UserProfile = {
-    name: 'Srihari Beesetti',
-    username: 'srihari1806',
-    college: 'KIIT University, Bhubaneswar',
-    branch: 'CSE',
-    cgpa: '8.4',
-    graduationYear: '2027',
-    location: 'Bhubaneswar, Odisha',
-    bio: 'Final year CSE student building scalable systems. Open to SDE and backend roles.',
-    github: 'Srihari1806',
-    leetcode: 'srihari1806',
-    codeforces: '',
-    hackerrank: 'srihari1806',
-    skills: ['JavaScript', 'TypeScript', 'Node.js', 'React', 'PostgreSQL', 'Redis', 'Docker', 'Python', 'DSA'],
-    targetRole: 'Backend / Full-stack SDE',
-    preferredLocation: 'Bangalore, Remote',
-    jobFocus: 'Full Time + Internship',
-    weeklyHours: '20',
-    openToRelocate: true,
-    projects: [
-        { id: 'p1', name: 'HireMap', desc: 'Talent Intelligence Platform – React, Node, PostgreSQL, Redis', skills: ['React', 'Node.js', 'PostgreSQL', 'Redis'], stars: 42, link: 'https://github.com/Srihari1806/HireMap' },
-        { id: 'p2', name: 'DSA Tracker', desc: 'Personal Dashboard for tracking DSA progress visually', skills: ['React', 'TypeScript'], stars: 18, link: '#' },
-        { id: 'p3', name: 'MiniDB', desc: 'Toy SQL database engine written in Python', skills: ['Python'], stars: 9, link: '#' },
-    ],
-    readinessScore: 78,
-    streak: 14,
-    badges: ['Top 10%', '100 Days', 'Open Source'],
-    leetcodeSolved: 130,
-    contestRating: 1642,
-    githubCommits: 782,
-    publicRepos: 18,
-    onboardingComplete: true,
-    createdAt: '2026-01-01T00:00:00Z',
 };
 
 import { doc, getDoc, setDoc } from 'firebase/firestore';

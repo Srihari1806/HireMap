@@ -53,58 +53,74 @@ enum PostType {
 // ─── User ─────────────────────────────────────────────────────
 
 model User {
-  id            String  @id @default(uuid())
-  firebaseUid   String  @unique
-  email         String  @unique
-  name          String
-  role          Role    @default(STUDENT)
+  id          String @id @default(uuid())
+  firebaseUid String @unique
+  email       String @unique
+  name        String
+  role        Role   @default(STUDENT)
 
   // Profile
-  college         String?
-  branch          String?
-  cgpa            Float?
-  graduationYear  Int?
-  location        String?
-  bio             String?
-  github          String?
-  leetcode        String?
-  skills          String[]
-  targetRoles     String[]
-  preferredLocs   String[]
-  jobFocus        String?
-  weeklyHours     Int?
-  readinessScore  Int     @default(0)
+  college        String?
+  branch         String?
+  cgpa           Float?
+  graduationYear Int?
+  location       String?
+  bio            String?
+  github         String?
+  leetcode       String?
+  skills         String[]
+  targetRoles    String[]
+  preferredLocs  String[]
+  jobFocus       String?
+  weeklyHours    Int?
+  readinessScore Int      @default(0)
+
+  // Daily career brief (delivered by the n8n workflow; off until the user opts in)
+  briefEnabled   Boolean  @default(false)
+  briefChannel   String?  // TELEGRAM | EMAIL
+  telegramChatId String?
 
   // Relations
-  applications  Application[]
-  resumes       Resume[]
-  atsChecks     ATSCheck[]
-  roadmaps      Roadmap[]
-  posts         Post[]
-  comments      Comment[]
+  applications      Application[]
+  resumes           Resume[]
+  atsChecks         ATSCheck[]
+  roadmaps          Roadmap[]
+  posts             Post[]
+  comments          Comment[]
+  aiConfig          AIConfig?
+  llmCalls          LLMCall[]
+  workflows         Workflow[]
+  auditLogs         AuditLog[]
+  candidateProfile  CandidateProfile?
+  resumeVersions    ResumeVersion[]
+  applicationDrafts ApplicationDraft[]
+  savedSearches     SavedSearch[]
+  watchedCompanies  WatchedCompany[]
 
   // Legacy College relation (optional)
-  collegeId     String?
-  collegeRef    College? @relation(fields: [collegeId], references: [id])
+  collegeId  String?
+  collegeRef College? @relation(fields: [collegeId], references: [id])
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  analyticsEvents AnalyticsEvent[]
+  feedback        Feedback[]
 }
 
 // ─── College ──────────────────────────────────────────────────
 
 model College {
-  id             String  @id @default(uuid())
-  name           String
-  location       String
-  fees           Float   @default(0)
-  avgPackage     Float   @default(0)
-  placementReality Float @default(0)
-  internshipExp    Float @default(0)
-  roi              Float @default(0)
+  id               String @id @default(uuid())
+  name             String
+  location         String
+  fees             Float  @default(0)
+  avgPackage       Float  @default(0)
+  placementReality Float  @default(0)
+  internshipExp    Float  @default(0)
+  roi              Float  @default(0)
 
-  users  User[]
-  posts  Post[]
+  users User[]
+  posts Post[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -113,89 +129,143 @@ model College {
 // ─── Job ──────────────────────────────────────────────────────
 
 model Job {
-  id             String   @id @default(uuid())
-  title          String
-  company        String
-  type           String   @default("FULL_TIME")
-  domain         String[]
-  location       String   @default("Remote")
-  remote         Boolean  @default(false)
+  id       String   @id @default(uuid())
+  title    String
+  company  String
+  type     String   @default("FULL_TIME")
+  domain   String[]
+  location String   @default("Remote")
+  remote   Boolean  @default(false)
 
   // Compensation
-  salaryMin      Int?
-  salaryMax      Int?
-  stipend        String?
-  ctc            String?
+  salaryMin Int?
+  salaryMax Int?
+  stipend   String?
+  ctc       String?
 
   // Requirements
-  requiredSkills String[]
+  requiredSkills  String[]
   preferredSkills String[]
-  minCgpa        Float?
-  description    String?
-  shortDesc      String?
+  minCgpa         Float?
+  description     String?
+  shortDesc       String?
 
   // Sourcing
-  source         String   @default("HIREMAP")
-  sourceUrl      String   @unique
-  externalId     String?
-  verified       Boolean  @default(false)
-  active         Boolean  @default(true)
+  source     String  @default("HIREMAP")
+  sourceUrl  String  @unique
+  externalId String?
+  verified   Boolean @default(false)
+  active     Boolean @default(true)
 
   // Stats
-  openings       Int?
-  applicants     Int?
+  openings   Int?
+  applicants Int?
 
-  postedAt       DateTime @default(now())
-  deadline       DateTime?
+  postedAt DateTime  @default(now())
+  deadline DateTime?
 
-  applications   Application[]
+  // Opportunity Radar fields. Null or empty always means "unknown", never a guess.
+  companyId          String?
+  companyRef         Company?  @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  canonicalUrl       String?   @unique
+  applyUrl           String?
+  employmentType     String?
+  roleFamily         String?
+  seniority          String?
+  workMode           String?
+  experienceMinYears Int?
+  experienceMaxYears Int?
+  graduationYears    Int[]
+  degreeRequirement  String?
+  salaryCurrency     String?
+  salaryInterval     String?
+  publishedAt        DateTime?
+  status             String    @default("ACTIVE") // ACTIVE | EXPIRED | UNVERIFIED
+  firstSeenAt        DateTime  @default(now())
+  lastVerifiedAt     DateTime?
+  contentHash        String?
+  fingerprint        String?
+  createdById        String? // MANUAL jobs are visible only to this user
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  applications Application[]
+
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  atsChecks         ATSCheck[]
+  resumeVersions    ResumeVersion[]
+  applicationDrafts ApplicationDraft[]
+
+  @@unique([source, externalId])
+  @@index([companyId, status])
+  @@index([roleFamily])
+  @@index([fingerprint])
+  @@index([status, lastVerifiedAt])
+  @@index([active, postedAt])
+  @@index([source])
 }
 
 // ─── Application ──────────────────────────────────────────────
 
 model Application {
-  id       String            @id @default(uuid())
-  status   String            @default("SAVED")
-  notes    String?
+  id        String    @id @default(uuid())
+  status    String    @default("SAVED")
+  notes     String?
   appliedAt DateTime?
 
-  userId   String
-  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Estimate recorded when the user marked it applied, so outcomes can be compared with what we predicted.
+  fitScoreAtApply    Int?
+  fitCategoryAtApply String?
+  outcomeReason      String?
+  interviewFeedback  String?
+  outcomeAt          DateTime?
 
-  jobId    String
-  job      Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  jobId String
+  job   Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([userId, jobId])
+  @@index([userId, status])
 }
 
 // ─── Resume ───────────────────────────────────────────────────
 
 model Resume {
-  id        String  @id @default(uuid())
-  fileName  String
-  filePath  String
+  id       String @id @default(uuid())
+  fileName String
+  filePath String // legacy column; private storage key lives in storageKey
 
-  userId    String
-  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Private storage metadata (files are never served from a public route)
+  storageKey    String?
+  mimeType      String?
+  sizeBytes     Int?
+  sha256        String?
+  extractedText String?
+  // The original file (max 5 MB, validated). Stored in Postgres so it survives redeploys on hosts without a disk.
+  // Never select this column in list queries.
+  fileData      Bytes?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   atsChecks ATSCheck[]
 
   createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 // ─── ATSCheck ─────────────────────────────────────────────────
 
 model ATSCheck {
-  id            String  @id @default(uuid())
-  targetRole    String?
-  overallScore  Int
-  keywordScore  Int
+  id              String  @id @default(uuid())
+  targetRole      String?
+  overallScore    Int
+  keywordScore    Int
   formattingScore Int
   experienceScore Int
   educationScore  Int
@@ -207,27 +277,35 @@ model ATSCheck {
   improvements    String[]
   suggestions     Json     @default("[]")
 
-  userId    String
-  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  resumeId  String?
-  resume    Resume? @relation(fields: [resumeId], references: [id])
+  resumeId String?
+  resume   Resume? @relation(fields: [resumeId], references: [id])
+
+  jobId String?
+  job   Job?    @relation(fields: [jobId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([jobId])
 }
 
 // ─── Roadmap ──────────────────────────────────────────────────
 
 model Roadmap {
-  id            String  @id @default(uuid())
-  title         String
-  targetRole    String
-  targetCompany String?
-  durationWeeks Int     @default(8)
-  skillGaps     String[]
-  weeks         Json    @default("[]")
-  progress      Int     @default(0)
-  completedAt   DateTime?
+  id             String    @id @default(uuid())
+  title          String
+  targetRole     String
+  targetCompany  String?
+  durationWeeks  Int       @default(8)
+  skillGaps      String[]
+  weeks          Json      @default("[]")
+  progress       Int       @default(0)
+  completedAt    DateTime?
+  graph          Json? // Career GPS skill graph (nodes, edges, completion)
+  profileVersion Int? // candidate profile version the graph was built from
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -245,28 +323,293 @@ model Post {
   anonymous Boolean  @default(false)
   likes     Int      @default(0)
 
-  authorId  String
-  author    User     @relation(fields: [authorId], references: [id])
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id])
 
   collegeId String?
   college   College? @relation(fields: [collegeId], references: [id])
 
-  comments  Comment[]
+  comments Comment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model Comment {
-  id       String @id @default(uuid())
-  content  String
+  id      String @id @default(uuid())
+  content String
 
-  postId   String
-  post     Post   @relation(fields: [postId], references: [id])
+  postId String
+  post   Post   @relation(fields: [postId], references: [id])
 
   authorId String
   author   User   @relation(fields: [authorId], references: [id])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// ─── BYO AI ───────────────────────────────────────────────────
+
+model AIConfig {
+  id               String  @id @default(uuid())
+  provider         String  @default("openai") // openai | anthropic | gemini | groq | openrouter | local
+  model            String  @default("")
+  baseUrl          String? // only for local / custom OpenAI-compatible endpoints
+  encryptedKey     String? // AES-256-GCM, never returned to clients
+  keyLast4         String?
+  monthlyBudgetUsd Float   @default(5)
+  inputPricePerM   Float   @default(0) // user-entered USD per 1M tokens, used for cost tracking
+  outputPricePerM  Float   @default(0)
+  maxRunsPerHour   Int     @default(4)
+  killSwitch       Boolean @default(false) // emergency stop: blocks all LLM calls and workflow runs
+  dailyCallLimit   Int     @default(60) // non-cached provider calls per UTC day
+  maxCallsPerTask  Int     @default(6) // hard cap on provider calls inside one prepare/tailor request
+
+  // Explicit consent to send personal data (resume/profile text) to this provider. Cleared when provider or key changes.
+  consentProvider String?
+  consentAt       DateTime?
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  updatedAt DateTime @updatedAt
+}
+
+model LLMCall {
+  id           String  @id @default(uuid())
+  provider     String
+  model        String
+  purpose      String
+  cacheKey     String
+  output       String?
+  inputTokens  Int     @default(0)
+  outputTokens Int     @default(0)
+  costUsd      Float   @default(0)
+  cached       Boolean @default(false)
+  ok           Boolean @default(true)
+  error        String?
+  latencyMs    Int     @default(0)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, cacheKey])
+}
+
+// ─── Autopilot Studio ─────────────────────────────────────────
+
+model Workflow {
+  id        String    @id @default(uuid())
+  name      String
+  template  String?
+  graph     Json      @default("{\"nodes\":[],\"edges\":[]}")
+  schedule  String    @default("manual") // manual | hourly | daily | weekly
+  enabled   Boolean   @default(false)
+  lastRunAt DateTime?
+
+  userId String
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  runs   WorkflowRun[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model WorkflowRun {
+  id          String  @id @default(uuid())
+  status      String  @default("RUNNING") // RUNNING | WAITING_APPROVAL | DONE | FAILED | STOPPED | REJECTED
+  trigger     String  @default("manual")
+  pendingNode String?
+  context     Json    @default("{}")
+  log         Json    @default("[]")
+
+  workflowId String
+  workflow   Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  createdAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([workflowId, createdAt])
+}
+
+model AuditLog {
+  id     String @id @default(uuid())
+  action String
+  detail Json   @default("{}")
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// ─── Opportunity Radar: employer registry & ingestion log ─────
+
+model Company {
+  id                  String    @id @default(uuid())
+  name                String    @unique
+  website             String
+  careerUrl           String
+  atsProvider         String // GREENHOUSE | LEVER
+  boardId             String
+  industry            String?
+  locations           String[]
+  status              String    @default("ACTIVE") // ACTIVE | PAUSED | FAILING
+  refreshHours        Int       @default(12)
+  lastSyncAt          DateTime?
+  lastSuccessAt       DateTime?
+  listingCount        Int       @default(0)
+  lastError           String?
+  consecutiveFailures Int       @default(0)
+
+  jobs     Job[]
+  runs     IngestionRun[]
+  watchers WatchedCompany[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([atsProvider, boardId])
+  @@index([status, lastSyncAt])
+}
+
+model IngestionRun {
+  id         String    @id @default(uuid())
+  status     String // RUNNING | SUCCESS | PARTIAL | FAILED
+  trigger    String    @default("schedule")
+  fetched    Int       @default(0)
+  created    Int       @default(0)
+  updated    Int       @default(0)
+  unchanged  Int       @default(0)
+  expired    Int       @default(0)
+  duplicates Int       @default(0)
+  skipped    Int       @default(0)
+  error      String?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, startedAt])
+}
+
+model SavedSearch {
+  id        String   @id @default(uuid())
+  name      String
+  filters   Json
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model WatchedCompany {
+  userId    String
+  companyId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, companyId])
+}
+
+// ─── CandidateProfile ─────────────────────────────────────────
+// Structured digital twin. `data` is validated with Zod (lib/candidate.ts) on every write; each fact carries
+// its source (CONFIRMED | RESUME | INFERRED) and evidence.
+model CandidateProfile {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  data           Json
+  version        Int       @default(1)
+  sourceResumeId String?
+  confirmedAt    DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ─── ResumeVersion ────────────────────────────────────────────
+// A job-specific resume built only from confirmed profile facts. `doc` is the untouched base document;
+// `changes` are proposed edits, each approved/rejected/edited by the user. The rendered resume applies approved changes only.
+model ResumeVersion {
+  id     String  @id @default(uuid())
+  userId String
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId  String?
+  job    Job?    @relation(fields: [jobId], references: [id], onDelete: SetNull)
+
+  label          String
+  baseResumeId   String? // uploaded file this profile was parsed from, if any
+  profileVersion Int
+  doc            Json
+  changes        Json    @default("[]")
+  usedAi         Boolean @default(false)
+  model          String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  drafts ApplicationDraft[]
+
+  @@index([userId, jobId, createdAt])
+}
+
+// ─── ApplicationDraft ─────────────────────────────────────────
+// The package the user reviews before anything is applied: resume version, cover letter, screening answers.
+// APPROVED means the user approved the package. HireMap does not submit it anywhere.
+model ApplicationDraft {
+  id     String @id @default(uuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId  String
+  job    Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  resumeVersionId String?
+  resumeVersion   ResumeVersion? @relation(fields: [resumeVersionId], references: [id], onDelete: SetNull)
+
+  coverLetter String?
+  screening   Json      @default("[]")
+  status      String    @default("DRAFT") // DRAFT | APPROVED | REJECTED
+  approvedAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, jobId])
+  @@index([userId, status])
+}
+
+// ─── Product analytics (first-party, no third parties) ────────
+model AnalyticsEvent {
+  id     String   @id @default(uuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name   String
+  props  Json     @default("{}")
+  at     DateTime @default(now())
+
+  @@index([userId, name, at])
+  @@index([name, at])
+}
+
+model Feedback {
+  id      String   @id @default(uuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  page    String
+  rating  Int?
+  message String
+  at      DateTime @default(now())
+
+  @@index([userId, at])
 }

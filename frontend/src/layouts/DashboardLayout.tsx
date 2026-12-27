@@ -1,33 +1,46 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-    LayoutDashboard, Briefcase, GraduationCap, Map, Target,
-    User, MessageSquare, FileText, Search, Bell, LogOut, Compass, Sparkles
+    LayoutDashboard, Briefcase, GraduationCap, Target,
+    User, MessageSquare, FileText, Search, Bell, LogOut, Compass, Sparkles, Workflow, Cpu
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useToast } from '../lib/toast';
-import { getProfile, DEMO_PROFILE, DEFAULT_PROFILE } from '../lib/profileStore';
+import { getProfile, DEFAULT_PROFILE } from '../lib/profileStore';
 import { useEffect, useState } from 'react';
 import type { UserProfile } from '../lib/profileStore';
+import FeedbackButton from '../components/FeedbackButton';
 
-const NAV = [
-    { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-    { label: 'Jobs', path: '/jobs', icon: Briefcase },
-    { label: 'Colleges', path: '/colleges', icon: GraduationCap },
-    { label: 'Career Map', path: '/career-map', icon: Compass },
-    { label: 'Roadmaps', path: '/jobs/feat_001/roadmap', icon: Map },
-    { label: 'Progress', path: '/progress', icon: Target },
-    { label: 'Community', path: '/community', icon: MessageSquare },
-    { label: 'Resume Studio', path: '/resume', icon: FileText },
-    { label: 'Profile', path: '/profile', icon: User },
+const NAV: { label: string; path: string; icon: typeof User; secondary?: boolean }[] = [
+    { label: 'Command Center', path: '/dashboard', icon: LayoutDashboard },
+    { label: 'Opportunity Radar', path: '/jobs', icon: Briefcase },
+    { label: 'Applications', path: '/applications', icon: Target },
+    { label: 'Resume Studio', path: '/studio', icon: FileText },
+    { label: 'Career GPS', path: '/gps', icon: Compass },
+    { label: 'Autopilot Studio', path: '/autopilot', icon: Workflow },
+    { label: 'Career Agent', path: '/agent', icon: Compass },
+    { label: 'Market Intelligence', path: '/market', icon: Search },
+    { label: 'Profile & Settings', path: '/candidate', icon: User },
+    // Secondary: not part of the core loop. The ones marked (sample) still show placeholder content.
+    { label: 'AI provider', path: '/settings/ai', icon: Cpu, secondary: true },
+    { label: 'Account', path: '/profile', icon: User, secondary: true },
+    { label: 'Placement Records', path: '/records', icon: GraduationCap, secondary: true },
+    { label: 'Colleges (sample)', path: '/colleges', icon: GraduationCap, secondary: true },
+    { label: 'Community (sample)', path: '/community', icon: MessageSquare, secondary: true },
+    { label: 'Progress (sample)', path: '/progress', icon: Target, secondary: true },
+    { label: 'Career Map (sample)', path: '/career-map', icon: Compass, secondary: true },
+    { label: 'Resume tools (sample)', path: '/resume', icon: FileText, secondary: true },
 ];
+
+// Pages that still render fixtures from lib/mockData.ts. Remove a route here once it reads real data.
+const SAMPLE_DATA_PATTERNS = [/^\/progress/, /^\/resume/, /^\/colleges/, /^\/community/, /^\/jobs\/[^/]+\/roadmap/];
 
 export default function DashboardLayout() {
     const loc = useLocation();
     const { user, logout } = useAuth();
     const { toast } = useToast();
     const navigate = useNavigate();
-    const [profile, setProfile] = useState<UserProfile>(DEMO_PROFILE);
+    const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
 
     useEffect(() => {
         if (user) {
@@ -120,12 +133,13 @@ export default function DashboardLayout() {
 
                 {/* Navigation */}
                 <nav style={{ padding: '10px 10px', flex: 1 }}>
-                    {NAV.map(({ label, path, icon: Icon }) => {
+                    {NAV.map(({ label, path, icon: Icon, secondary }, i) => {
                         const active = loc.pathname === path ||
-                            (path !== '/dashboard' && path !== '/jobs/feat_001/roadmap' &&
+                            (path !== '/dashboard' && !path.startsWith('/settings') &&
                                 loc.pathname.startsWith(path.split('/').slice(0, 2).join('/')));
                         return (
                             <div key={path} style={{ position: 'relative' }}>
+                                {secondary && !NAV[i - 1]?.secondary && <div style={{ fontSize: '0.62rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--color-text-muted)', padding: '14px 12px 4px' }}>More</div>}
                                 {active && (
                                     <motion.div
                                         layoutId="sidebar-active"
@@ -152,13 +166,7 @@ export default function DashboardLayout() {
 
                 {/* Footer streak + logout */}
                 <div style={{ padding: '12px 18px', borderTop: '1px solid var(--color-border)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                        <span style={{ fontSize: '1.2rem' }}>🔥</span>
-                        <div>
-                            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-text-primary)' }}>{profile.streak} Day Streak</div>
-                            <div style={{ fontSize: '0.65rem', color: 'var(--color-text-muted)' }}>Keep it going!</div>
-                        </div>
-                    </div>
+                    <FeedbackButton page={loc.pathname} />
                     <button onClick={handleLogout} style={{
                         width: '100%', padding: '8px 12px', borderRadius: 8, background: 'transparent',
                         border: '1px solid var(--color-border)', cursor: 'pointer',
@@ -223,6 +231,11 @@ export default function DashboardLayout() {
                             exit={{ opacity: 0, y: -10 }}
                             transition={{ duration: 0.22 }}
                         >
+                            {SAMPLE_DATA_PATTERNS.some(r => r.test(loc.pathname)) && (
+                                <div role="note" style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 8, fontSize: '0.8rem', background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.25)', color: 'var(--color-text-secondary)' }}>
+                                    <strong style={{ color: '#fbbf24' }}>Sample data.</strong> This page still shows illustrative placeholder content, not your real data. It is being replaced with live data.
+                                </div>
+                            )}
                             <Outlet />
                         </motion.div>
                     </AnimatePresence>

@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
-import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../utils/database.js';
 import { authenticate, type AuthRequest } from '../middleware/auth.js';
@@ -8,62 +7,60 @@ import { AppError } from '../middleware/errorHandler.js';
 
 const router = Router();
 
-// POST /api/auth/register
-router.post('/register', async (req: Request, res: Response, next) => {
+// ── Firebase ID token verification (Google's public x509 certs, RS256) ──
+const CERTS_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+let certCache: { certs: Record<string, string>; expires: number } | null = null;
+
+async function firebaseCerts(): Promise<Record<string, string>> {
+  if (certCache && certCache.expires > Date.now()) return certCache.certs;
+  const res = await fetch(CERTS_URL);
+  if (!res.ok) throw new AppError('Could not fetch Firebase signing keys', 503);
+  const maxAge = Number(/max-age=(\d+)/.exec(res.headers.get('cache-control') ?? '')?.[1] ?? 3600);
+  certCache = { certs: (await res.json()) as Record<string, string>, expires: Date.now() + maxAge * 1000 };
+  return certCache.certs;
+}
+
+async function verifyFirebaseIdToken(idToken: string): Promise<{ uid: string; email: string; name?: string }> {
+  const projectId = process.env.FIREBASE_PROJECT_ID || 'hiremap-5b45c';
+  const kid = (jwt.decode(idToken, { complete: true })?.header as { kid?: string } | undefined)?.kid;
+  const cert = kid && (await firebaseCerts())[kid];
+  if (!cert) throw new AppError('Invalid Firebase token', 401);
   try {
-    const { firebaseUid, email, name } = req.body as {
-      firebaseUid: string;
-      email: string;
-      name: string;
-    };
+    const p = jwt.verify(idToken, cert, {
+      algorithms: ['RS256'], audience: projectId, issuer: `https://securetoken.google.com/${projectId}`,
+    }) as jwt.JwtPayload & { email?: string; name?: string };
+    if (!p.sub || !p.email) throw new Error('missing claims');
+    return { uid: p.sub, email: p.email, name: p.name };
+  } catch {
+    throw new AppError('Invalid Firebase token', 401);
+  }
+}
 
-    if (!firebaseUid || !email || !name) {
-      throw new AppError('firebaseUid, email, and name are required', 400);
-    }
+// POST /api/auth/register  { idToken, name? } — also used for login; creates the user on first sign-in
+async function exchange(req: Request, res: Response, next: (e?: unknown) => void) {
+  try {
+    const { idToken, name } = req.body as { idToken?: string; name?: string };
+    if (!idToken) throw new AppError('idToken is required', 400);
+    const fb = await verifyFirebaseIdToken(idToken);
 
-    let user = await prisma.user.findUnique({ where: { firebaseUid } });
+    let user = await prisma.user.findUnique({ where: { firebaseUid: fb.uid } });
     const isNew = !user;
-
     if (!user) {
       user = await prisma.user.create({
-        data: { firebaseUid, email, name },
+        data: { firebaseUid: fb.uid, email: fb.email, name: (name || fb.name || fb.email.split('@')[0]).slice(0, 100) },
       });
     }
 
     const secret = process.env.JWT_SECRET;
     if (!secret) throw new AppError('Server misconfiguration', 500);
-
-    const token = jwt.sign({ userId: user.id }, secret, {
-      expiresIn: '7d',
-    });
-
+    const token = jwt.sign({ userId: user.id }, secret, { expiresIn: '7d' });
     res.status(isNew ? 201 : 200).json({ token, user, isNew });
   } catch (err) {
     next(err);
   }
-});
-
-// POST /api/auth/login
-router.post('/login', async (req: Request, res: Response, next) => {
-  try {
-    const { firebaseUid } = req.body as { firebaseUid: string };
-    if (!firebaseUid) throw new AppError('firebaseUid is required', 400);
-
-    const user = await prisma.user.findUnique({ where: { firebaseUid } });
-    if (!user) throw new AppError('User not found — please register first', 404);
-
-    const secret = process.env.JWT_SECRET;
-    if (!secret) throw new AppError('Server misconfiguration', 500);
-
-    const token = jwt.sign({ userId: user.id }, secret, {
-      expiresIn: '7d',
-    });
-
-    res.json({ token, user });
-  } catch (err) {
-    next(err);
-  }
-});
+}
+router.post('/register', exchange);
+router.post('/login', exchange);
 
 // GET /api/auth/me
 router.get('/me', authenticate, async (req: AuthRequest, res: Response, next) => {

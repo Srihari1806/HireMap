@@ -1,7 +1,8 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
-import { saveProfile, DEMO_PROFILE, hasProfile } from './profileStore';
+import { hasProfile } from './profileStore';
 import { auth, googleProvider, githubProvider } from './firebase';
 import { FirebaseError } from 'firebase/app';
+import { authAPI, tokenStorage } from './api-client';
 import {
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
@@ -32,31 +33,21 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-const OWNER_EMAIL = 'sriharibeesetti@gmail.com';
-const OWNER_USER_ID = 'srihari_owner';
-
-async function ensureOwnerProfile() {
-    const exists = await hasProfile(OWNER_USER_ID);
-    if (!exists) {
-        await saveProfile(OWNER_USER_ID, { ...DEMO_PROFILE, onboardingComplete: true });
-    }
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        ensureOwnerProfile();
         // Listen to Firebase Auth state changes
         const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
             if (firebaseUser) {
-                // If it's Srihari's email, map it directly to the predefined OWNER_USER_ID 
-                // so your demo profile data is loaded perfectly.
-                const isOwner = firebaseUser.email === OWNER_EMAIL;
-
+                // Best-effort: get a HireMap API token. The static demo works without a backend.
+                firebaseUser.getIdToken()
+                    .then(idToken => authAPI.register({ idToken, name: firebaseUser.displayName || undefined }))
+                    .then(r => tokenStorage.set(r.token))
+                    .catch(() => tokenStorage.clear());
                 setUser({
-                    id: isOwner ? OWNER_USER_ID : firebaseUser.uid,
+                    id: firebaseUser.uid,
                     name: firebaseUser.displayName || 'Student',
                     email: firebaseUser.email || '',
                     avatar: firebaseUser.photoURL || undefined,
@@ -65,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     createdAt: firebaseUser.metadata.creationTime || new Date().toISOString()
                 });
             } else {
+                tokenStorage.clear();
                 setUser(null);
             }
             setIsLoading(false);
@@ -97,10 +89,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const userCred = await createUserWithEmailAndPassword(auth, email, password);
             await updateProfile(userCred.user, { displayName: name.trim() });
 
-            if (email === OWNER_EMAIL) {
-                ensureOwnerProfile();
-            }
-
             return { success: true };
         } catch (error) {
             let msg = 'Signup failed.';
@@ -115,12 +103,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
             // Actual Google OAuth popup
             const userCred = await signInWithPopup(auth, googleProvider);
-
-            // Ensure data populates for owner
-            if (userCred.user.email === OWNER_EMAIL) {
-                await ensureOwnerProfile();
-                return { success: true, isNewUser: false };
-            }
 
             // Check if profile exists to direct to onboarding
             const profileExists = await hasProfile(userCred.user.uid);

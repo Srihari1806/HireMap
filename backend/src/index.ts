@@ -4,7 +4,6 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import cron from 'node-cron';
 import dotenv from 'dotenv';
-import path from 'path';
 import fs from 'fs';
 
 dotenv.config();
@@ -20,14 +19,28 @@ import jobRoutes from './routes/jobs.js';
 import resumeRoutes from './routes/resume.js';
 import roadmapRoutes from './routes/roadmap.js';
 import adminRoutes from './routes/admin.js';
+import intelligenceRoutes from './routes/intelligence.js';
+import aiRoutes from './routes/ai.js';
+import autopilotRoutes from './routes/autopilot.js';
+import radarRoutes from './routes/radar.js';
+import candidateRoutes from './routes/candidate.js';
+import prepareRoutes from './routes/prepare.js';
+import applyRoutes, { publicApply } from './routes/apply.js';
+import gpsRoutes from './routes/gps.js';
+import marketRoutes from './routes/market.js';
+import analyticsRoutes from './routes/analytics.js';
+import commandCenterRoutes from './routes/commandCenter.js';
+import cronRoutes from './routes/cron.js';
+import agentRoutes from './routes/agent.js';
+import { syncDue } from './ingestion/runner.js';
+import { recoverRuns, tickScheduler } from './services/autopilot.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
 // ── Ensure directories exist ──────────────────────────────────
-const uploadDir = process.env.UPLOAD_DIR || './uploads';
 const logDir = './logs';
-[uploadDir, logDir].forEach((dir) => {
+[logDir].forEach((dir) => {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 });
 
@@ -70,8 +83,7 @@ app.use(globalLimiter);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// ── Static file serving (uploads) ────────────────────────────
-app.use('/uploads', express.static(path.resolve(uploadDir)));
+// Resumes are private: there is intentionally no static file route. See GET /api/resume/:id/file.
 
 // ── Health Check ──────────────────────────────────────────────
 app.get('/health', (_req, res) => {
@@ -96,6 +108,8 @@ app.get('/', (_req, res) => {
       resume: '/api/resume',
       roadmap: '/api/roadmap',
       admin: '/api/admin',
+      ai: '/api/ai',
+      autopilot: '/api/autopilot',
     },
   });
 });
@@ -109,8 +123,8 @@ app.get('/api-docs', (_req, res) => {
     authentication: 'Bearer JWT token in Authorization header',
     endpoints: {
       auth: {
-        'POST /api/auth/register': 'Register user (pass firebaseUid + email + name)',
-        'POST /api/auth/login': 'Login with firebaseUid, get JWT',
+        'POST /api/auth/register': 'Exchange a Firebase ID token ({ idToken, name? }) for a HireMap JWT; creates the user on first sign-in',
+        'POST /api/auth/login': 'Same exchange as register',
         'GET /api/auth/me': 'Get current user profile [auth]',
         'PATCH /api/auth/profile': 'Update user profile [auth]',
       },
@@ -123,12 +137,14 @@ app.get('/api-docs', (_req, res) => {
         'GET /api/jobs/user/applications': 'Get all user applications [auth]',
       },
       resume: {
-        'POST /api/resume/upload': 'Upload resume PDF/DOCX [auth, multipart]',
-        'POST /api/resume/ats-check': 'Run ATS analysis [auth]',
+        'POST /api/resume/upload': 'Upload resume PDF/DOCX, max 5 MB, content-validated, stored privately [auth, multipart field "resume"]',
+        'GET /api/resume/:id/file': 'Download your own resume [auth]',
+        'DELETE /api/resume/:id': 'Delete your resume and its stored file [auth]',
+        'POST /api/resume/ats-check': 'Deterministic keyword/structure coverage ({ resumeId, jobId? | keywords? }) [auth]',
         'GET /api/resume/ats-history': 'Get ATS check history [auth]',
         'GET /api/resume/list': 'List uploaded resumes [auth]',
-        'POST /api/resume/enhance-section': 'AI-enhance resume section [auth]',
-        'POST /api/resume/cover-letter': 'Generate cover letter [auth]',
+        'POST /api/resume/enhance-section': '501 until the BYOK generation path ships',
+        'POST /api/resume/cover-letter': '501 until the BYOK generation path ships',
       },
       roadmap: {
         'POST /api/roadmap/generate': 'Generate AI roadmap [auth]',
@@ -139,7 +155,6 @@ app.get('/api-docs', (_req, res) => {
         'DELETE /api/roadmap/:id': 'Delete roadmap [auth]',
       },
       admin: {
-        'POST /api/admin/scrape': 'Trigger job scraping [admin]',
         'POST /api/admin/jobs': 'Manually add job [admin]',
         'PATCH /api/admin/jobs/:id/verify': 'Verify job listing [admin]',
         'DELETE /api/admin/jobs/:id': 'Deactivate job [admin]',
@@ -156,6 +171,20 @@ app.use('/api/jobs', jobRoutes);
 app.use('/api/resume', resumeRoutes);
 app.use('/api/roadmap', roadmapRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/intelligence', intelligenceRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api/autopilot', autopilotRoutes);
+app.use('/api/radar', radarRoutes);
+app.use('/api/candidate', candidateRoutes);
+app.use('/api/prepare', prepareRoutes);
+app.use('/api/apply', publicApply);
+app.use('/api/apply', applyRoutes);
+app.use('/api/gps', gpsRoutes);
+app.use('/api/market', marketRoutes);
+app.use('/api/analytics', analyticsRoutes);
+app.use('/api/command-center', commandCenterRoutes);
+app.use('/api/cron', cronRoutes);
+app.use('/api/agent', agentRoutes);
 
 // ── 404 Handler ───────────────────────────────────────────────
 app.use((_req, res) => {
@@ -166,20 +195,25 @@ app.use((_req, res) => {
 app.use(errorHandler as ErrorRequestHandler);
 
 // ── Scheduled Jobs ────────────────────────────────────────────
+if (process.env.ENABLE_CRON !== 'false') {
+  cron.schedule('*/5 * * * *', () => {
+    tickScheduler().catch((e) => logger.error('Autopilot scheduler failed', e));
+  });
+}
+
+if (process.env.ENABLE_CRON !== 'false' && process.env.ENABLE_INGESTION !== 'false') {
+  // Hourly check; each company only syncs once its own refresh interval (default 12h) has elapsed.
+  cron.schedule('7 * * * *', () => {
+    syncDue().then((r) => logger.info('ingestion tick', r)).catch((e) => logger.error('Ingestion tick failed', e));
+  });
+}
 
 // ── Bootstrap ─────────────────────────────────────────────────
 async function bootstrap(): Promise<void> {
   try {
     await connectDatabase();
+    recoverRuns().then((n) => n && logger.info(`Resumed ${n} interrupted workflow run(s)`)).catch((e) => logger.error('Run recovery failed', e));
     
-    // Attempt automatic non-destructive array seeding
-    try {
-      const { seed } = await import('./utils/seed.js');
-      if (typeof seed === 'function') await seed();
-    } catch (seedErr) {
-      logger.error('Warning: Seed process skipped or failed natively', seedErr);
-    }
-
     app.listen(PORT, () => {
       logger.info(`
 ╔════════════════════════════════════════╗

@@ -52,22 +52,8 @@ export const MOCK_CODING_STATS = {
     },
 };
 
-export const MOCK_HEATMAP: { date: string; count: number }[] = (() => {
-    const cells: { date: string; count: number }[] = [];
-    const now = new Date("2026-03-10");
-    for (let i = 364; i >= 0; i--) {
-        const d = new Date(now);
-        d.setDate(d.getDate() - i);
-        const dateStr = d.toISOString().split("T")[0];
-        const month = d.getMonth();
-        // Simulate heavy activity in Jan-Mar 2026
-        const base = month >= 0 && i <= 70 ? 3 : month === 11 || month === 10 ? 1 : 0;
-        const rand = Math.random();
-        const count = rand > 0.6 ? Math.floor(Math.random() * 6) + base : 0;
-        cells.push({ date: dateStr, count: Math.min(count, 5) });
-    }
-    return cells;
-})();
+// Deterministic and empty: no activity source is connected yet, so nothing is shown as activity.
+export const MOCK_HEATMAP: { date: string; count: number }[] = [];
 
 export const MOCK_JOBS = [
     {

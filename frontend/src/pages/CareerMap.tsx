@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Map, TrendingUp, Zap, Star, Lock, CheckCircle2, Clock, ArrowRight } from 'lucide-react';
 import { useToast } from '../lib/toast';
+import { SkillRadar } from '../components/SkillRadar';
 
 const CAREER_PATHS = [
     {
@@ -84,7 +85,6 @@ export default function CareerMap() {
     const { toast } = useToast();
     const path = CAREER_PATHS.find(p => p.id === selected)!;
     const gaps = SKILL_GAPS[selected];
-    const missing = gaps.filter(g => !g.hasIt).length;
 
     return (
         <div style={{ maxWidth: 1100, margin: '0 auto' }}>
@@ -149,20 +149,38 @@ export default function CareerMap() {
                             </div>
                         </div>
 
-                        {/* Match bar */}
-                        <div style={{ marginTop: 16 }}>
-                            <div style={{ height: 8, background: 'var(--color-surface-3)', borderRadius: 4, overflow: 'hidden' }}>
-                                <motion.div
-                                    initial={{ width: 0 }}
-                                    animate={{ width: `${path.match}%` }}
-                                    transition={{ duration: 1, ease: 'easeOut' }}
-                                    style={{ height: '100%', background: `linear-gradient(90deg, ${path.color}, ${path.color}99)`, borderRadius: 4 }}
-                                />
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginTop: 20 }}>
+                            <div>
+                                <SkillRadar data={[
+                                    { subject: 'Technical', A: path.match, fullMark: 100 },
+                                    { subject: 'Domain', A: Math.max(20, path.match - 10), fullMark: 100 },
+                                    { subject: 'Seniority', A: 60, fullMark: 100 },
+                                    { subject: 'Academic', A: 85, fullMark: 100 },
+                                    { subject: 'Project', A: Math.max(10, path.match - 20), fullMark: 100 },
+                                ]} />
                             </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
-                                <span>0%</span>
-                                <span>Fill {missing} skill gaps to reach 90%</span>
-                                <span>100%</span>
+                            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                                <div style={{ marginBottom: 16 }}>
+                                    <h3 style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+                                        <Zap size={14} color="#ff6b4a" /> AI Path Insight
+                                    </h3>
+                                    <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+                                        Based on your profile, you are a <strong style={{ color: path.color }}>{path.match > 70 ? 'High' : 'Moderate'} Confidence</strong> candidate for {path.title}. 
+                                        Your graph shows strong technical foundation, but you need to bridge the <strong style={{ color: '#ff6b4a' }}>Domain Gap</strong> by completing industry-standard projects.
+                                    </p>
+                                </div>
+                                <div style={{ height: 8, background: 'var(--color-surface-3)', borderRadius: 4, overflow: 'hidden' }}>
+                                    <motion.div
+                                        initial={{ width: 0 }}
+                                        animate={{ width: `${path.match}%` }}
+                                        transition={{ duration: 1, ease: 'easeOut' }}
+                                        style={{ height: '100%', background: `linear-gradient(90deg, ${path.color}, ${path.color}99)`, borderRadius: 4 }}
+                                    />
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
+                                    <span>Current: {path.match}%</span>
+                                    <span>Target: 95%+</span>
+                                </div>
                             </div>
                         </div>
 

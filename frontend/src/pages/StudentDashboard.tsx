@@ -4,6 +4,7 @@ import { MOCK_CODING_STATS, MOCK_HEATMAP, MOCK_JOBS } from '../lib/mockData';
 import { Github, CalendarDays } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
+import { SkillRadar } from '../components/SkillRadar';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { DEFAULT_PROFILE, type UserProfile } from '../lib/profileStore';
@@ -155,6 +156,44 @@ export default function StudentDashboard() {
                 <StatBox label="LeetCode Solved" value={student.leetcode ? lc.totalSolved : '-'} sub={student.leetcode ? `/ ${lc.totalProblems} total` : 'Not linked'} color="#10b981" />
                 <StatBox label="GitHub Commits" value={student.github ? gh.totalCommits : '-'} sub={student.github ? "This year" : "Not linked"} color="#22d3ee" />
                 <StatBox label="Jobs Matched" value="14" sub="5 high confidence" color="#8b5cf6" />
+            </div>
+
+            {/* Intelligence Section */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 20 }}>
+                <div className="card" style={{ padding: 24 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                        <div>
+                            <h2 style={{ fontWeight: 700, fontSize: '1.05rem' }}>AI Career Intelligence</h2>
+                            <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: 4 }}>Graph-based skill analysis and role compatibility</p>
+                        </div>
+                        <div style={{ padding: '6px 12px', background: 'rgba(0, 229, 195, 0.1)', color: '#00e5c3', borderRadius: 8, fontSize: '0.7rem', fontWeight: 700 }}>
+                            LIVE ANALYSIS
+                        </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: 24, alignItems: 'center' }}>
+                        <div style={{ flex: 1 }}>
+                            <SkillRadar />
+                        </div>
+                        <div style={{ flex: 0.8, display: 'flex', flexDirection: 'column', gap: 16 }}>
+                            <div style={{ background: 'rgba(255, 107, 74, 0.05)', border: '1px solid rgba(255, 107, 74, 0.1)', borderRadius: 12, padding: 16 }}>
+                                <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)', marginBottom: 4 }}>TOP COMPATIBILITY</div>
+                                <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#ff6b4a' }}>Full Stack Engineer</div>
+                                <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: 4 }}>89% Skill match · High Growth</div>
+                            </div>
+                            <div style={{ background: 'rgba(99, 102, 241, 0.05)', border: '1px solid rgba(99, 102, 241, 0.1)', borderRadius: 12, padding: 16 }}>
+                                <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)', marginBottom: 4 }}>NEXT STEP</div>
+                                <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#6366f1' }}>Master Redis</div>
+                                <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: 4 }}>Missing in 60% of target jobs</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'center' }}>
+                    <div style={{ fontSize: '2.5rem', marginBottom: 16 }}>🎯</div>
+                    <h3 style={{ fontWeight: 700, fontSize: '1.2rem', marginBottom: 8 }}>Ready to apply?</h3>
+                    <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginBottom: 20 }}>Your graph shows high match for 5 new roles at Google and Zepto.</p>
+                    <Link to="/jobs" style={{ padding: '10px 20px', background: '#ff6b4a', color: 'white', borderRadius: 10, fontWeight: 700, textDecoration: 'none', display: 'inline-block' }}>Explore Matches</Link>
+                </div>
             </div>
 
             {/* DSA Progress + GitHub stats */}
